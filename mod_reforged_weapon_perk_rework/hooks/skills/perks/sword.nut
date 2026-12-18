@@ -1,0 +1,105 @@
+// =========================================================================================
+// Sword Perks Rework (pg.rf_sword)
+// =========================================================================================
+//   - Perk 1 (T3): Tempo (perk.rf_tempo) — Mobility, Initiative & Tempo Control
+//       * +10% Initiative per tile moved during your turn until start of next turn
+//       * Attacking an enemy whose turn already started lowers their Initiative by 15%
+//         (stacking up to 90%) until their next turn (Disrupted Flow, from Sword Mastery)
+//       * Unlock Passing Step (from Tempo)
+//   - Perk 2 (T7): En Garde (perk.rf_en_garde) — Defensive Duelling & Counter-Attack
+//       * +10 Melee Skill while it is not your turn (also fixes Hardened's inverted check)
+//       * Riposte is no longer removed when hit or counter-attacking
+//       * Recover 1 AP whenever an enemy misses a Melee Attack against you
+// =========================================================================================
+
+::WeaponPerkRework.HooksMod.hook("scripts/skills/perks/perk_rf_tempo", function(q)
+{
+	q.onRemoved = @(__original) function()
+	{
+		__original();
+		if (!this.m.IsSerialized) return;
+		local actor = this.getContainer().getActor();
+		local equippedItem = actor.getMainhandItem();
+		if (equippedItem != null)
+		{
+			actor.getItems().unequip(equippedItem);
+			actor.getItems().equip(equippedItem);
+		}
+	}
+
+	q.onTargetHit = @(__original) function( _skill, _targetEntity, _bodyPart, _damageInflictedHitpoints, _damageInflictedArmor )
+	{
+		__original(_skill, _targetEntity, _bodyPart, _damageInflictedHitpoints, _damageInflictedArmor);
+
+		if (this.WPR_isSkillValidForDisruption(_skill, _targetEntity))
+		{
+			_targetEntity.getSkills().add(::new("scripts/skills/effects/hd_disrupted_flow_effect"));
+		}
+	}
+
+	q.onTargetMissed = @(__original) function( _skill, _targetEntity )
+	{
+		__original(_skill, _targetEntity);
+
+		if (this.WPR_isSkillValidForDisruption(_skill, _targetEntity))
+		{
+			_targetEntity.getSkills().add(::new("scripts/skills/effects/hd_disrupted_flow_effect"));
+		}
+	}
+
+	q.onGetHitFactors = @(__original) function( _skill, _targetTile, _tooltip )
+	{
+		__original(_skill, _targetTile, _tooltip);
+
+		if (_targetTile.IsOccupiedByActor && this.WPR_isSkillValidForDisruption(_skill, _targetTile.getEntity()))
+		{
+			_tooltip.push({
+				icon = "ui/icons/initiative.png",
+				text = this.m.Name,
+			});
+		}
+	}
+
+	q.WPR_isSwordActiveSkill <- function( _skill )
+	{
+		if (_skill == null || !_skill.isActive()) return false;
+
+		local skillItem = _skill.getItem();
+		if (::MSU.isNull(skillItem)) return false;
+		if (!skillItem.isItemType(::Const.Items.ItemType.Weapon)) return false;
+		if (!skillItem.isWeaponType(::Const.Items.WeaponType.Sword)) return false;
+
+		return true;
+	}
+
+	q.WPR_isSkillValidForDisruption <- function( _skill, _target )
+	{
+		if (!this.isEnabled()) return false;
+		if (!this.WPR_isSwordActiveSkill(_skill)) return false;
+		if (!_skill.isAttack()) return false;
+		if (!this.WPR_isEnemyValidForDisruption(_target)) return false;
+
+		return true;
+	}
+
+	q.WPR_isEnemyValidForDisruption <- function( _enemy )
+	{
+		if (::MSU.isNull(_enemy) || !_enemy.isAlive() || _enemy.isDying()) return false;
+		if (_enemy.isAlliedWith(this.getContainer().getActor())) return false;
+
+		return _enemy.isTurnStarted();
+	}
+});
+
+::WeaponPerkRework.HooksMod.hook("scripts/skills/perks/perk_rf_en_garde", function(q)
+{
+	// Fix Hardened's missing `!` on isActiveEntity() so +10 Melee Skill applies while
+	// it is NOT your turn, matching the perk tooltip.
+	q.onUpdate = @() function( _properties )
+	{
+		if (this.isEnabled() && !this.getContainer().getActor().isActiveEntity())
+		{
+			_properties.MeleeSkill += this.m.MeleeSkillModifier;
+		}
+	}
+});

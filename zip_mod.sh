@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# Builds mod_name.zip with the same layout the game expects
+# Builds mod_reforged_weapon_perk_rework.zip with the same layout the game expects
 # (and the same directories the CI workflow packages).
 set -euo pipefail
 
 cd "$(dirname "$0")"
 
-MOD_NAME="mod_name"
+MOD_NAME="mod_reforged_weapon_perk_rework"
 ZIP_FILE="${MOD_NAME}.zip"
-CONTENTS=(scripts "${MOD_NAME}" ui gfx)
+CONTENTS=(scripts "${MOD_NAME}")
 
 if ! command -v zip >/dev/null 2>&1; then
 	echo "error: 'zip' is required but was not found in PATH" >&2
