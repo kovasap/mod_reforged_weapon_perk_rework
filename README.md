@@ -15,7 +15,7 @@ This is unfortunate because different enemies in the game ask you to use
 different weapons against them, and engaging with this by re-equipping your bros
 should not feel bad.
 
-Finding named weapons that you have no specialists also feels bad when
+Finding named weapons that you have no specialists for also feels bad when
 specialists are so specialized.
 
 All of the above points are further exacerbated with hybrid weapons.
