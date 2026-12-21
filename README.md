@@ -38,8 +38,13 @@ is too oppressive.
 
 ### Baseline Weapon & System Adjustments
 
-- **20% Mastery Fatigue Reduction**: Removed from all weapon perks and masteries.
+- **Weapon-Tier Fatigue Cost Reduction**: The 20% fatigue reduction from weapon masteries is removed from perks and instead scales progressively with weapon tier (toggleable via `::WeaponPerkRework.Config.EnableWeaponTierFatigueReduction` in `mod_reforged_weapon_perk_rework/config/weapon_tier_fatigue.nut`):
+  - **Tier 1 weapons**: `0%` Fatigue cost reduction
+  - **Tier 2 weapons**: `10%` Fatigue cost reduction
+  - **Tier 3+ weapons** (including Named & Legendary): `20%` Fatigue cost reduction
 - **Axe — Round Swing**: `+5%` Hitchance (`-10%` instead of `-15%`) is now baseline on the skill.
+- **Flail — Lash & Hail**: Ignore shield defense bonuses (but not `Shieldwall`) by default.
+- **Flail — Pound**: `50%` chance to apply `Stunned` on head hits is now baseline on the skill.
 - **Sword — Split & Swing**: `+10%` Hitchance (`0%` instead of `-10%`) is now baseline on both skills.
 - **Sword — Gash**: `50%` lower injury threshold (instead of `33%`) is now baseline on the skill.
 - **Weapon Master**: Requires **2** unlocked weapon perks instead of 3.
@@ -62,7 +67,7 @@ is too oppressive.
 | **Dagger** | <img src="docs/perks/dagger_between_the_ribs.png" width="40" alt="Between the Ribs"> | **Between the Ribs** | 2 | • Per surrounding ally (except the first): `+10%` Damage, `+10%` Armor Penetration, and `-10%` chance to hit the head.<br>• `Puncture` and `Deathblow` cost `-1` AP. |
 | **Dagger** | <img src="docs/perks/dagger_hit_and_run.png" width="40" alt="Hit and Run"> | **Hit and Run** | 7 | • 1-tile Dagger attacks can target enemies up to 2 tiles away, moving 1 tile closer before attacking and returning to your original tile on hit.<br>• Once per round, the first use of an offhand item weighing less than `10` costs `0` AP. |
 | **Flail** | <img src="docs/perks/flail_whirling_death.png" width="40" alt="Whirling Death"> | **Whirling Death** | 3 | • Unlock `Whirling Death` stance.<br>• After using any Flail skill, gain `From all Sides`. |
-| **Flail** | <img src="docs/perks/flail_spinner.png" width="40" alt="Flail Spinner"> | **Flail Spinner** | 7 | • Attacking with a Flail during your turn performs a free extra attack with the same skill on a different valid enemy within 2 tiles (`-50%` Damage).<br>• `Lash` and `Hail` ignore shield defense bonuses (but not `Shieldwall`).<br>• `Pound` has a `50%` chance to apply `Stunned` on head hits. |
+| **Flail** | <img src="docs/perks/flail_spinner.png" width="40" alt="Flail Spinner"> | **Flail Spinner** | 7 | • Attacking with a Flail during your turn performs a free extra attack with the same skill on a different valid enemy within 2 tiles (`-50%` Damage). |
 | **Hammer** | <img src="docs/perks/hammer_breakthrough.png" width="40" alt="Breakthrough"> | **Breakthrough** | 3 | • Unlock `Pummel`.<br>• `Shatter` gains `+5%` Hitchance.<br>• `Shatter` knockback chance equals your Ranged Skill (`%`) and knocks back `+1` tile per `40` Ranged Skill.<br>• `Shatter` stagger chance equals your Initiative (`%`). |
 | **Hammer** | <img src="docs/perks/hammer_full_force.png" width="40" alt="Full Force"> | **Full Force** | 6 | • Hammer attacks during your turn spend all remaining AP to deal `+8%` Damage and Shield Damage per AP spent (doubled for 1H hammers).<br>• `50%` of Armor Damage dealt to one body part is also dealt to the other body part. |
 | **Mace** | <img src="docs/perks/mace_shockwave.png" width="40" alt="Shockwave"> | **Shockwave** | 3 | • `Knock Out` and `Knock Over` have a `100%` chance to stun.<br>• `Strike Down` stuns for `+1` additional turn.<br>• Stunning or killing an enemy applies `Dazed` (1 turn) to all adjacent enemies.<br>• Hitting a `Staggered` character applies `Dazed` (1 turn). |

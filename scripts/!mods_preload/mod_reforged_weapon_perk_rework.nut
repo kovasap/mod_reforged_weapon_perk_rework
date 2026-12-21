@@ -34,6 +34,7 @@ local loadOrder = [
 	// Remove the 20% weapon mastery fatigue cost reduction globally
 	::Hardened.Global.WeaponSpecFatigueMult = 1.0;
 
+	::includeFiles(::IO.enumerateFiles("mod_reforged_weapon_perk_rework/config"));
 	::includeFiles(::IO.enumerateFiles("mod_reforged_weapon_perk_rework/hooks"));
 }, ::Hooks.QueueBucket.Late);
 

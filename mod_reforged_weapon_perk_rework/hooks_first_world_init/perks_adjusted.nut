@@ -228,22 +228,6 @@ local adjustedDescriptions = [
 			],
 		}),
 	},
-	{
-		ID = "perk.rf_flail_spinner",
-		Key = "RF_FlailSpinner",
-		Description = ::UPD.getDescription({
-			Fluff = "Use the momentum of your flail to enable quick follow-up blows!",
-			Requirement = "Flail",
-			Effects = [{
-				Type = ::UPD.EffectType.Passive,
-				Description = [
-					"Whenever you use an Attack Skill during your [turn|Concept.Turn], perform a free extra use of the same Skill on a different valid enemy within 2 tiles. This Attack deals " + ::MSU.Text.colorNegative("50%") + " less Damage",
-					"[$ $|Skill+lash_skill] and [$ $|Skill+hail_skill] ignore the defense bonus granted by shields but not by [$ $|Skill+shieldwall_effect]",
-					"[$ $|Skill+pound] has a " + ::MSU.Text.colorPositive("50%") + " chance to apply [$ $|Skill+stunned_effect] to the target on [head hits|Concept.ChanceToHitHead]",
-				],
-			}],
-		}),
-	},
 
 	// =========================================================================
 	// 7. HAMMER
@@ -575,8 +559,6 @@ local adjustedDescriptions = [
 			Effects = [{
 				Type = ::UPD.EffectType.Passive,
 				Description = [
-					"[$ $|Skill+lash_skill] and [$ $|Skill+hail_skill] ignore the defense bonus granted by shields but not by [$ $|Skill+shieldwall_effect]",
-					"[$ $|Skill+pound] has a " + ::MSU.Text.colorPositive("50%") + " chance to apply [$ $|Skill+stunned_effect] to the target on [head hits|Concept.ChanceToHitHead]",
 					"After you use a Flail Skill, gain [$ $|Skill+rf_from_all_sides_effect]",
 				],
 			}],

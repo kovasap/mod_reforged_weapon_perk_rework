@@ -4,6 +4,8 @@
 // Mastery effects that do not neatly fit either of a weapon's 2 thematic perks are added to
 // the weapon skills by default:
 //   - Axe: Round Swing +5% Hitchance (-10% instead of -15%)
+//   - Flail: Lash & Hail ignore shield defense bonuses (but not Shieldwall)
+//   - Flail: Pound 50% chance to stun on head hits
 //   - Sword: Split & Swing +10% Hitchance (0% instead of -10%)
 //   - Sword: Gash 50% lower injury threshold (0.50 instead of 0.66)
 // =========================================================================================
@@ -109,3 +111,38 @@ foreach (script in ["scripts/skills/actives/split", "scripts/skills/actives/swin
 		p.IsSpecializedInSwords = oldSpecialized;
 	}
 });
+
+::WeaponPerkRework.HooksMod.hook("scripts/skills/actives/pound", function(q)
+{
+	q.m.HD_HeadshotStunChance = 50;
+});
+
+foreach (script in ["scripts/skills/actives/lash_skill", "scripts/skills/actives/hail_skill"])
+{
+	::WeaponPerkRework.HooksMod.hook(script, function(q)
+	{
+		q.create = @(__original) function()
+		{
+			__original();
+			this.m.IsShieldRelevant = false;
+		}
+
+		q.getTooltip = @(__original) function()
+		{
+			local p = getActorPropertiesSafe(this);
+			if (p == null) return __original();
+
+			local oldSpecialized = p.IsSpecializedInFlails;
+			p.IsSpecializedInFlails = true;
+			local ret = __original();
+			p.IsSpecializedInFlails = oldSpecialized;
+			return ret;
+		}
+
+		q.onAfterUpdate = @(__original) function( _properties )
+		{
+			__original(_properties);
+			this.m.IsShieldRelevant = false;
+		}
+	});
+}

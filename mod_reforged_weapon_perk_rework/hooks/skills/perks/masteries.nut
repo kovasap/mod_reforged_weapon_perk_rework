@@ -51,22 +51,11 @@ foreach (script in masteryScripts)
 	}
 });
 
+// Pound's 50% headshot stun chance is now intrinsic to the skill, so prevent Flail Mastery
+// from ever adding an extra +50% on top of it.
 ::WeaponPerkRework.HooksMod.hook("scripts/skills/perks/perk_mastery_flail", function(q)
 {
-	q.onAfterUpdate = @(__original) function( _properties )
-	{
-		__original(_properties);
-		if (this.m.HD_FatigueCostMult == 1.0)
-		{
-			foreach (skill in this.getContainer().m.Skills)
-			{
-				if (this.isSkillValid(skill) && skill.getID() == "actives.pound")
-				{
-					skill.m.HD_HeadshotStunChance += this.m.HD_HeadshotStunChanceAdd;
-				}
-			}
-		}
-	}
+	q.m.HD_HeadshotStunChanceAdd = 0;
 });
 
 ::WeaponPerkRework.HooksMod.hook("scripts/skills/perks/perk_mastery_mace", function(q)
