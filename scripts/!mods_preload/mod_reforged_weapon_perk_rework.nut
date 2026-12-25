@@ -23,7 +23,8 @@ local loadOrder = [
 	">mod_modular_vanilla",
 	">mod_dynamic_perks",
 	">mod_reforged",
-	">mod_hardened"
+	">mod_hardened",
+	">mod_balanced_backgrounds"
 ];
 
 // Class & config hooks: run in QueueBucket.Late after Hardened's Normal and Late hooks

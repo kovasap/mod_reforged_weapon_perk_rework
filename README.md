@@ -38,7 +38,8 @@ one weapon category.
 
 ### Baseline Weapon & System Adjustments
 
-- **Universal Weapon Mastery (Tier 4, General)**: Added a new Tier 4 perk in the General perk group (`pg.rf_always_1`, alongside `Student`) available to every brother that reduces Fatigue costs for **all** weapon skills by `20%`.
+- **Universal Weapon Mastery (Tier 4, General)**: Added a new Tier 4 perk in the General perk group (`pg.rf_always_1`, alongside `Student`) available to every brother that reduces Fatigue costs for **all** weapon skills by `20%` (mutually exclusive with `Keep it Simple`).
+- **Keep it Simple (Tier 1, Laborer)**: Reworked to grant `-15%` Fatigue cost and `+5%` Hitchance with any weapon you do not have Weapon Mastery for; picking it prevents unlocking `Weapon Mastery`.
 - **Optional Weapon-Tier Fatigue Scaling (Off by default)**: Progressive tier-based fatigue reduction (`T1: 0%`, `T2: 10%`, `T3+: 20%`) is also implemented and can be toggled on via `::WeaponPerkRework.Config.EnableWeaponTierFatigueReduction` in `mod_reforged_weapon_perk_rework/config/weapon_tier_fatigue.nut`.
 - **Axe — Round Swing**: `+5%` Hitchance (`-10%` instead of `-15%`) is now baseline on the skill.
 - **Flail — Lash & Hail**: Ignore shield defense bonuses (but not `Shieldwall`) by default.
@@ -54,7 +55,7 @@ one weapon category.
 
 | Weapon | Icon | Perk | Tier | Effects |
 | --- | :---: | --- | :---: | --- |
-| **General (All)** | <img src="docs/perks/general_weapon_mastery.png" width="40" alt="Weapon Mastery"> | **Weapon Mastery** | 4 | • Weapon Skills cost `20%` less Fatigue (applies to all weapons). |
+| **General (All)** | <img src="docs/perks/general_weapon_mastery.png" width="40" alt="Weapon Mastery"> | **Weapon Mastery** | 4 | • Weapon Skills cost `20%` less Fatigue (applies to all weapons).<br>• Cannot be unlocked if `Keep it Simple` is unlocked. |
 | **Axe** | <img src="docs/perks/axe_dismantle.png" width="40" alt="Dismantle"> | **Dismantle** | 2 | • Deal `+100%` Shield Damage.<br>• `Split Shield` applies `Dazed` for 1 turn.<br>• Unlock `Bearded Blade` (disarm). |
 | **Axe** | <img src="docs/perks/axe_dismemberment.png" width="40" alt="Dismemberment"> | **Dismemberment** | 6 | • Deal `+20%` Armor Damage.<br>• When inflicting an injury, upgrade from the lowest threshold to an injury with the highest threshold.<br>• `+20%` chance to hit the body part with the most temporary injuries. |
 | **Bow** | <img src="docs/perks/bow_target_practice.png" width="40" alt="Target Practice"> | **Target Practice** | 2 | • Bow ranged attacks have `+1` Range.<br>• Attacks are `50%` less likely to hit Cover. |

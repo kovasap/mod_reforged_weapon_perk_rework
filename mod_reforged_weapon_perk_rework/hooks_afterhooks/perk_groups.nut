@@ -57,7 +57,9 @@ if (pgCleaverEnemy != null && pgCleaverEnemy.hasPerk("perk.mastery.cleaver"))
 	pgCleaverEnemy.removePerk("perk.mastery.cleaver");
 }
 
-// Re-calculate PerkGroupIDs on ::Const.Perks.LookupMap (same pattern as Dynamic Perks / Hardened)
+// Re-calculate PerkGroupIDs on ::Const.Perks.LookupMap (matching DynamicPerks.PerkGroups.add:
+// skip unnamed enemy-only groups like pg.rf_cleaver_enemy so they are never auto-detected on
+// player perk trees or block removePerkGroup in mods like Learning Weapons).
 foreach (perk in ::Const.Perks.LookupMap)
 {
 	perk.PerkGroupIDs <- [];
@@ -65,12 +67,14 @@ foreach (perk in ::Const.Perks.LookupMap)
 
 foreach (perkGroup in ::DynamicPerks.PerkGroups.getAll())
 {
+	if (perkGroup.getName() == "") continue;
+
 	foreach (row in perkGroup.getTree())
 	{
 		foreach (perkID in row)
 		{
 			local perkDef = ::Const.Perks.findById(perkID);
-			if (perkDef != null)
+			if (perkDef != null && perkDef.PerkGroupIDs.find(perkGroup.getID()) == null)
 			{
 				perkDef.PerkGroupIDs.push(perkGroup.getID());
 			}

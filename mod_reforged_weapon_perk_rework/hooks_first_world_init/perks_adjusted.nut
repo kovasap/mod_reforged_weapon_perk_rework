@@ -444,6 +444,25 @@ local adjustedDescriptions = [
 					"Weapon Skills cost " + ::MSU.Text.colorPositive("20%") + " less [Fatigue|Concept.Fatigue]",
 				],
 			}],
+			Footer = ::MSU.Text.colorNegative("Cannot be unlocked if Keep it Simple is unlocked"),
+		}),
+	},
+
+	// =========================================================================
+	// KEEP IT SIMPLE (reworked Tier 1 Laborer perk, mutually exclusive with Weapon Mastery)
+	// =========================================================================
+	{
+		ID = "perk.hd_keep_it_simple",
+		Key = "HD_KeepItSimple",
+		Description = ::UPD.getDescription({
+			Fluff = "Not every problem needs a clever solution.",
+			Effects = [{
+				Type = ::UPD.EffectType.Passive,
+				Description = [
+					"Weapon Skills cost " + ::MSU.Text.colorPositive("15%") + " less [Fatigue|Concept.Fatigue] and gain " + ::MSU.Text.colorPositive("+5%") + " [$ $|Concept.Hitchance] with any weapon you do not have Weapon Mastery for",
+				],
+			}],
+			Footer = ::MSU.Text.colorNegative("Prevents unlocking Weapon Mastery"),
 		}),
 	},
 
