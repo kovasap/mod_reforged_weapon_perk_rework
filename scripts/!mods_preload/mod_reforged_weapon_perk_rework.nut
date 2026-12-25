@@ -1,9 +1,9 @@
 // =========================================================================================
 // Reforged/Hardened Weapon Perk Rework - Mod Preload & Hook Loader
 // =========================================================================================
-// Reworks all 12 Reforged/Hardened weapon perk groups from 3 perks down to 2 thematic perks,
-// redistributing mastery effects into the 2 perks (or weapon baselines) and removing the 20%
-// weapon mastery fatigue discount from the game.
+// Reworks all 12 Reforged/Hardened weapon perk groups around specific weapon abilities and
+// cross-weapon shared perks, granting ability-scoped 20% Fatigue reductions and preserving
+// Hardened weapon perk mechanics without locking brothers into single weapon categories.
 // =========================================================================================
 
 ::WeaponPerkRework <- {

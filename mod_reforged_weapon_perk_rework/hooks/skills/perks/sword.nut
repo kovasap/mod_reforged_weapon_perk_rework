@@ -1,19 +1,30 @@
 // =========================================================================================
 // Sword Perks Rework (pg.rf_sword)
 // =========================================================================================
-//   - Perk 1 (T3): Tempo (perk.rf_tempo) — Mobility, Initiative & Tempo Control
-//       * +10% Initiative per tile moved during your turn until start of next turn
-//       * Attacking an enemy whose turn already started lowers their Initiative by 15%
-//         (stacking up to 90%) until their next turn (Disrupted Flow, from Sword Mastery)
-//       * Unlock Passing Step (from Tempo)
-//   - Perk 2 (T7): En Garde (perk.rf_en_garde) — Defensive Duelling & Counter-Attack
+//   - Tempo (perk.rf_tempo, T4):
+//       * -20% Fatigue cost for explicit single-target Sword abilities (Slash, Overhead Strike,
+//         Lunge, Sword Thrust, Lightbringer) and Passing Step
+//       * Unlock Passing Step (Hardened)
+//       * +10% Initiative per tile moved during your turn until start of next turn (Hardened)
+//       * Attacking an enemy whose turn already started lowers their Initiative by a stacking
+//         15% (up to 90%) until their next turn (Disrupted Flow)
+//   - En Garde (perk.rf_en_garde, T7):
+//       * -20% Fatigue cost for Riposte
 //       * +10 Melee Skill while it is not your turn (also fixes Hardened's inverted check)
-//       * Riposte is no longer removed when hit or counter-attacking
-//       * Recover 1 AP whenever an enemy misses a Melee Attack against you
+//       * Riposte is no longer removed when hit or counter-attacking (Hardened)
+//       * Recover 1 AP whenever an enemy misses a Melee Attack against you (Hardened)
 // =========================================================================================
 
 ::WeaponPerkRework.HooksMod.hook("scripts/skills/perks/perk_rf_tempo", function(q)
 {
+	q.m.WPR_FatigueCostMult <- 0.8;
+
+	q.create = @(__original) function()
+	{
+		__original();
+		this.m.Order = ::Const.SkillOrder.Any;
+	}
+
 	q.onRemoved = @(__original) function()
 	{
 		__original();
@@ -24,6 +35,26 @@
 		{
 			actor.getItems().unequip(equippedItem);
 			actor.getItems().equip(equippedItem);
+		}
+	}
+
+	q.onAfterUpdate = @(__original) function( _properties )
+	{
+		__original(_properties);
+
+		foreach (skill in this.getContainer().getAllSkillsOfType(::Const.SkillType.Active))
+		{
+			switch (skill.getID())
+			{
+				case "actives.slash":
+				case "actives.overhead_strike":
+				case "actives.lunge":
+				case "actives.rf_sword_thrust":
+				case "actives.slash_lightning":
+				case "actives.rf_passing_step":
+					skill.m.FatigueCostMult *= this.m.WPR_FatigueCostMult;
+					break;
+			}
 		}
 	}
 
@@ -93,6 +124,14 @@
 
 ::WeaponPerkRework.HooksMod.hook("scripts/skills/perks/perk_rf_en_garde", function(q)
 {
+	q.m.WPR_FatigueCostMult <- 0.8;
+
+	q.create = @(__original) function()
+	{
+		__original();
+		this.m.Order = ::Const.SkillOrder.Any;
+	}
+
 	// Fix Hardened's missing `!` on isActiveEntity() so +10 Melee Skill applies while
 	// it is NOT your turn, matching the perk tooltip.
 	q.onUpdate = @() function( _properties )
@@ -100,6 +139,19 @@
 		if (this.isEnabled() && !this.getContainer().getActor().isActiveEntity())
 		{
 			_properties.MeleeSkill += this.m.MeleeSkillModifier;
+		}
+	}
+
+	q.onAfterUpdate = @(__original) function( _properties )
+	{
+		__original(_properties);
+
+		foreach (skill in this.getContainer().getAllSkillsOfType(::Const.SkillType.Active))
+		{
+			if (skill.getID() == "actives.riposte")
+			{
+				skill.m.FatigueCostMult *= this.m.WPR_FatigueCostMult;
+			}
 		}
 	}
 });

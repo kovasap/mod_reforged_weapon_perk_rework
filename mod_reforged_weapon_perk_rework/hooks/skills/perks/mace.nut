@@ -1,64 +1,117 @@
 // =========================================================================================
-// Mace Perks Rework (pg.rf_mace)
+// Mace & Shockwave Perks Rework
 // =========================================================================================
-//   - Perk 1 (T3): Shockwave (perk.rf_concussive_strikes) — Stunning & Dazing Control
-//       * Knock Out and Knock Over have a 100% chance to stun (from Mace Mastery)
-//       * Strike Down stuns for an additional Turn (from Mace Mastery)
-//       * Stunning or killing an enemy applies Dazed (1 turn) to adjacent enemies
-//       * Hitting a Staggered character applies Dazed for 1 Turn (from Mace Mastery)
-//   - Perk 2 (T5): Bone Breaker (perk.rf_bone_breaker) — Crushing Trauma & Injuries
-//       * Armor Damage counts as additional Hitpoint Damage for inflicting injuries
+//   - Shockwave (perk.rf_concussive_strikes, Shared: Mace/Hammer/Flail, T2):
+//       * Applies to all 2H non-reach (non-pole) attacks from Mace, Hammer, or Flail
+//       * Whenever you stun or kill an enemy, apply Dazed to all enemies adjacent to the
+//         target for 1 turn
+//   - Concussive Strikes (perk.wpr_concussive_strikes, Mace, T3): in scripts/skills/perks/
+//   - Bone Breaker (perk.rf_bone_breaker, Mace, T5):
+//       * -20% Fatigue cost for Bash, Cudgel, and Crumble
+//       * 75% of Armor Damage dealt counts as additional Hitpoint Damage for injuries
 // =========================================================================================
 
 ::WeaponPerkRework.HooksMod.hook("scripts/skills/perks/perk_rf_concussive_strikes", function(q)
 {
-	q.m.HD_DazedDuration <- 1;
+	q.m.WPR_DazeTurns <- 1;
 
-	q.onUpdate = @(__original) function( _properties )
+	// Applies to all 2H non-reach (non-pole) Mace, Hammer, and Flail attacks
+	q.isSkillValid = @() function( _skill )
 	{
-		__original(_properties);
-		// In Hardened, IsSpecializedInMaces solely upgrades Knock Out & Knock Over to 100% stun
-		_properties.IsSpecializedInMaces = true;
+		if (_skill == null || !_skill.isActive() || !_skill.isAttack() || _skill.isRanged()) return false;
+
+		local skillItem = _skill.getItem();
+		if (::MSU.isNull(skillItem) || !skillItem.isItemType(::Const.Items.ItemType.Weapon)) return false;
+		if (!skillItem.isItemType(::Const.Items.ItemType.TwoHanded)) return false;
+		if (skillItem.getRangeMax() > 1) return false;
+
+		return skillItem.isWeaponType(::Const.Items.WeaponType.Mace)
+			|| skillItem.isWeaponType(::Const.Items.WeaponType.Hammer)
+			|| skillItem.isWeaponType(::Const.Items.WeaponType.Flail);
 	}
+
+	// Override triggerShockwave to apply Dazed for 2 turns (instead of Hardened's 1 turn)
+	q.triggerShockwave = @() function( _centreTile )
+	{
+		local actor = this.getContainer().getActor();
+		local adjacentEnemies = ::Tactical.Entities.getHostileActors(actor.getFaction(), _centreTile, 1, true);
+
+		if (_centreTile.IsVisibleForPlayer)
+		{
+			::Sound.play(::MSU.Array.rand(this.m.HD_SoundOnTrigger), ::Const.Sound.Volume.Skill * 0.5, _centreTile.Pos, 0.4);
+			foreach (effect in ::Const.Tactical.HD_Shockwave)
+			{
+				::Tactical.spawnParticleEffect(false, effect.Brushes, _centreTile, effect.Delay, effect.Quantity, effect.LifeTimeQuantity, effect.SpawnRate, effect.Stages, ::createVec(0, 0));
+			}
+		}
+
+		foreach (enemy in adjacentEnemies)
+		{
+			if (!enemy.getCurrentProperties().IsImmuneToDaze)
+			{
+				local effect = ::new("scripts/skills/effects/dazed_effect");
+				enemy.getSkills().add(effect);
+				effect.setTurns(this.m.WPR_DazeTurns);
+				if (!actor.isHiddenToPlayer() && enemy.getTile().IsVisibleForPlayer)
+				{
+					::Tactical.EventLog.logEx(::Const.UI.getColorizedEntityName(actor) + " dazes " + ::Const.UI.getColorizedEntityName(enemy) + " with a shockwave");
+				}
+			}
+		}
+	}
+});
+
+::WeaponPerkRework.HooksMod.hook("scripts/skills/perks/perk_rf_bone_breaker", function(q)
+{
+	q.m.WPR_FatigueCostMult <- 0.8;
+	q.m.WPR_ArmorDamageInjuryPct <- 0.75;
 
 	q.onAfterUpdate = @(__original) function( _properties )
 	{
 		__original(_properties);
 
-		foreach (skill in this.getContainer().m.Skills)
+		foreach (skill in this.getContainer().getAllSkillsOfType(::Const.SkillType.Active))
 		{
-			if (skill.getID() == "actives.strike_down")
+			local id = skill.getID();
+			if (id == "actives.bash" || id == "actives.cudgel" || id == "actives.crumble")
 			{
-				skill.m.HD_StunDuration += 1;
+				skill.m.FatigueCostMult *= this.m.WPR_FatigueCostMult;
 			}
 		}
 	}
 
-	q.onTargetHit = @(__original) function( _skill, _targetEntity, _bodyPart, _damageInflictedHitpoints, _damageInflictedArmor )
+	// Overwrite Hardened's onTargetHit to convert 75% (instead of 100%) of Armor Damage into
+	// Hitpoint Damage for the purpose of inflicting temporary injuries.
+	q.onTargetHit = @() function( _skill, _targetEntity, _bodyPart, _damageInflictedHitpoints, _damageInflictedArmor )
 	{
-		__original(_skill, _targetEntity, _bodyPart, _damageInflictedHitpoints, _damageInflictedArmor);
+		if (!this.m.Temp_IsInEffect) return;
+		this.m.Temp_IsInEffect = false;
 
-		if (!this.WPR_isDazeTargetValid(_targetEntity)) return;
-		if (_skill == null || !_skill.isActive() || !this.isSkillValid(_skill)) return;
-
-		local effect = ::new("scripts/skills/effects/dazed_effect");
-		_targetEntity.getSkills().add(effect);
-		effect.setTurns(this.m.HD_DazedDuration);
-
-		local actor = this.getContainer().getActor();
-		if (!actor.isHiddenToPlayer() && _targetEntity.getTile().IsVisibleForPlayer)
+		if (this.m.Temp_InjuryMockObject != null)
 		{
-			::Tactical.EventLog.log(::Const.UI.getColorizedEntityName(actor) + " has dazed " + ::Const.UI.getColorizedEntityName(_targetEntity) + " for " + ::MSU.Text.colorPositive(this.m.HD_DazedDuration) + " turn");
+			this.m.Temp_InjuryMockObject.cleanup();
+			this.m.Temp_InjuryMockObject = null;
 		}
-	}
 
-	q.WPR_isDazeTargetValid <- function( _target )
-	{
-		if (::MSU.isNull(_target) || !_target.isAlive()) return false;
-		if (_target.getCurrentProperties().IsImmuneToDaze) return false;
-		if (!_target.getSkills().hasSkill("effects.staggered")) return false;
-		if (_target.getSkills().hasSkill("effects.dazed")) return false;
+		if (!_targetEntity.isAlive() || _targetEntity.isDying()) return;
 
-		return true;
+		local hitinfo = ::Tactical.State.MV_getCurrentHitInfo();
+		local oldDamageInflictedHitpoints = hitinfo.DamageInflictedHitpoints;
+		hitinfo.DamageInflictedHitpoints += ::Math.floor(hitinfo.DamageInflictedArmor * this.m.WPR_ArmorDamageInjuryPct);
+
+		if (_targetEntity.getCurrentProperties().IsAffectedByInjuries && _targetEntity.m.IsAbleToDie && hitinfo.DamageInflictedHitpoints >= ::Const.Combat.InjuryMinDamage && _targetEntity.getCurrentProperties().ThresholdToReceiveInjuryMult != 0 && hitinfo.InjuryThresholdMult != 0 && hitinfo.Injuries != null)
+		{
+			local boneBreakerInjury = _targetEntity.MV_applyInjury(_skill, hitinfo);
+
+			if (boneBreakerInjury != null)
+			{
+				if (_targetEntity.isPlayerControlled() || !_targetEntity.isHiddenToPlayer())
+				{
+					::Tactical.EventLog.logEx(::Const.UI.getColorizedEntityName(_targetEntity) + "\'s " + ::Const.Strings.BodyPartName[hitinfo.BodyPart] + " suffers " + boneBreakerInjury.getNameOnly() + " because of \'Bone Breaker\'!");
+				}
+			}
+		}
+
+		hitinfo.DamageInflictedHitpoints = oldDamageInflictedHitpoints;
 	}
 });

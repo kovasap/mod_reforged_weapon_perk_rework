@@ -1,37 +1,148 @@
 // =========================================================================================
-// Unified Perk Descriptions Updates (FirstWorldInit, after Hardened)
+// Unified Perk Descriptions (UPD) Updates
 // =========================================================================================
-// Updates in-game perk descriptions for all 24 reworked weapon perks, Weapon Master, and
-// the 12 enemy-only weapon masteries (removing the removed 20% fatigue reduction line).
+// Runs in QueueBucket.FirstWorldInit strictly after Hardened's perks_adjusted.nut so every
+// reworked ability-based perk displays accurate, up-to-date UPD descriptions.
 // =========================================================================================
 
-local adjustedDescriptions = [
+local perks = [
 	// =========================================================================
-	// 1. AXE
+	// CROSS-WEAPON SHARED PERKS
 	// =========================================================================
+	{
+		ID = "perk.rf_concussive_strikes",
+		Key = "RF_ConcussiveStrikes",
+		Description = ::UPD.getDescription({
+			Fluff = "Crush one, and watch the shockwave rattle the rest!",
+			Requirement = "Two-Handed non-reach Mace, Hammer, or Flail",
+			Effects = [{
+				Type = ::UPD.EffectType.Passive,
+				Description = [
+					"Whenever you [stun|Skill+stunned_effect] or kill an enemy, apply [$ $|Skill+dazed_effect] to all enemies adjacent to the target for " + ::MSU.Text.colorPositive(1) + " [turn|Concept.Turn]",
+				],
+			}],
+		}),
+	},
 	{
 		ID = "perk.rf_dismantle",
 		Key = "RF_Dismantle",
 		Description = ::UPD.getDescription({
 			Fluff = "Strip them of their protection first!",
-			Requirement = "Axe",
+			Effects = [{
+				Type = ::UPD.EffectType.Passive,
+				Description = [
+					"[$ $|Skill+split_shield] and [$ $|Skill+throw_spear_skill] cost " + ::MSU.Text.colorPositive("20%") + " less [Fatigue|Concept.Fatigue]",
+					"Deal " + ::MSU.Text.colorPositive("100%") + " more Shield Damage with [$ $|Skill+split_shield] and [$ $|Skill+throw_spear_skill]",
+					"[$ $|Skill+split_shield] applies [$ $|Skill+dazed_effect] for " + ::MSU.Text.colorPositive(1) + " [turn|Concept.Turn]",
+				],
+			}],
+		}),
+	},
+	{
+		ID = "perk.wpr_disarming",
+		Key = "WPR_Disarming",
+		Description = ::UPD.getDescription({
+			Fluff = "Wrench the steel right out of their grasp and punish the defenseless.",
+			Requirement = "Axe or Cleaver",
 			Effects = [
-				{
-					Type = ::UPD.EffectType.Passive,
-					Description = [
-						"Deal " + ::MSU.Text.colorPositive("100%") + " more Shield Damage",
-						"[$ $|Skill+split_shield] applies [$ $|Skill+dazed_effect] for " + ::MSU.Text.colorPositive(1) + " [turn|Concept.Turn]",
-					],
-				},
 				{
 					Type = ::UPD.EffectType.Active,
 					Description = [
-						"Unlock [$ $|Skill+hd_bearded_blade_skill]",
+						"Unlock [$ $|Skill+hd_bearded_blade_skill] with Axes",
+					],
+				},
+				{
+					Type = ::UPD.EffectType.Passive,
+					Description = [
+						"[$ $|Skill+disarm_skill] and [$ $|Skill+hd_bearded_blade_skill] cost " + ::MSU.Text.colorPositive("20%") + " less [Fatigue|Concept.Fatigue] and gain " + ::MSU.Text.colorPositive("+10%") + " [$ $|Concept.Hitchance]",
+						"Deal " + ::MSU.Text.colorPositive("+50%") + " [$ $|Concept.CriticalDamage] when hitting an [$ $|Concept.Unarmed] character in the Body",
 					],
 				},
 			],
 		}),
 	},
+	{
+		ID = "perk.wpr_hurricane_of_steel",
+		Key = "WPR_HurricaneOfSteel",
+		Description = ::UPD.getDescription({
+			Fluff = "Turn a reckless swing into a controlled storm of spinning steel.",
+			Requirement = "Round Swing, Thresh, or any surrounding AoE attack",
+			Effects = [{
+				Type = ::UPD.EffectType.Passive,
+				Description = [
+					"[$ $|Skill+round_swing], [$ $|Skill+thresh], and other surrounding AoE abilities cost " + ::MSU.Text.colorPositive("20%") + " less [Fatigue|Concept.Fatigue]",
+					"[$ $|Skill+round_swing] gains " + ::MSU.Text.colorPositive("+5%") + " [$ $|Concept.Hitchance]",
+					"After using an applicable ability, allow a single-tile movement for free, ignoring [Zone of Control|Concept.ZoneOfControl]",
+					"If an ally is hit by an applicable ability, push them " + ::MSU.Text.colorPositive(1) + " tile away and deal only " + ::MSU.Text.colorPositive("20%") + " Damage to them",
+				],
+			}],
+		}),
+	},
+	{
+		ID = "perk.wpr_follow_through",
+		Key = "WPR_FollowThrough",
+		Description = ::UPD.getDescription({
+			Fluff = "Carry the full weight of your arc straight through the last man standing.",
+			Effects = [{
+				Type = ::UPD.EffectType.Passive,
+				Description = [
+					"[$ $|Skill+split], [$ $|Skill+swing], [$ $|Skill+rf_cleaving_split_skill], and [$ $|Skill+rf_cleaving_swing_skill] cost " + ::MSU.Text.colorPositive("20%") + " less [Fatigue|Concept.Fatigue]",
+					"[$ $|Skill+split], [$ $|Skill+swing], [$ $|Skill+rf_cleaving_split_skill], and [$ $|Skill+rf_cleaving_swing_skill] gain " + ::MSU.Text.colorPositive("+10%") + " [$ $|Concept.Hitchance]",
+					"Deal " + ::MSU.Text.colorPositive("+10%") + " more Damage (stacking) for every enemy already hit during the attack",
+				],
+			}],
+		}),
+	},
+	{
+		ID = "perk.crippling_strikes",
+		Key = "CripplingStrikes",
+		Description = ::UPD.getDescription({
+			Fluff = "Aim for joints, tendons, and vital flesh to leave foes mangled.",
+			Effects = [{
+				Type = ::UPD.EffectType.Passive,
+				Description = [
+					"Lowers the [threshold|Concept.InjuryThreshold] to inflict [injuries|Concept.InjuryTemporary] by " + ::MSU.Text.colorPositive("33%"),
+					"[$ $|Skill+gash_skill] and [$ $|Skill+rf_gouge_skill] cost " + ::MSU.Text.colorPositive("20%") + " less [Fatigue|Concept.Fatigue]",
+					"[$ $|Skill+gash_skill] becomes " + ::MSU.Text.colorPositive("100%") + " more effective at inflicting [Injuries|Concept.Injury]",
+				],
+			}],
+		}),
+	},
+	{
+		ID = "perk.wpr_can_opener",
+		Key = "WPR_CanOpener",
+		Description = ::UPD.getDescription({
+			Fluff = "No plate is thick enough to hold together for long.",
+			Requirement = "Hammer or Polearm",
+			Effects = [{
+				Type = ::UPD.EffectType.Passive,
+				Description = [
+					"[$ $|Skill+crush_armor], [$ $|Skill+demolish_armor_skill], and [$ $|Skill+rf_halberd_sunder_skill] cost " + ::MSU.Text.colorPositive("20%") + " less [Fatigue|Concept.Fatigue]",
+					::MSU.Text.colorPositive("50%") + " of the Armor Damage you deal to one body part is also dealt to the other body part",
+				],
+			}],
+		}),
+	},
+	{
+		ID = "perk.wpr_control_the_engagement",
+		Key = "WPR_ControlTheEngagement",
+		Description = ::UPD.getDescription({
+			Fluff = "Where they stand is no longer up to them.",
+			Effects = [{
+				Type = ::UPD.EffectType.Passive,
+				Description = [
+					"[$ $|Skill+hook] and [$ $|Skill+repel] cost " + ::MSU.Text.colorPositive("20%") + " less [Fatigue|Concept.Fatigue] and gain " + ::MSU.Text.colorPositive("+15%") + " [$ $|Concept.Hitchance]",
+					"Trigger a positive [Morale Check|Concept.Morale] for all friendly characters that [$ $|Skill+hook] or [$ $|Skill+repel] moved an enemy away from",
+					"If [$ $|Skill+hook] or [$ $|Skill+repel] moves an enemy next to a friendly character, that character deals " + ::MSU.Text.colorPositive("+20%") + " more Damage to the moved enemy with their first attack against them on their next [turn|Concept.Turn]",
+					"Making an enemy take fall damage with [$ $|Skill+hook] or [$ $|Skill+repel] is guaranteed to cause an [injury|Concept.InjuryTemporary]",
+				],
+			}],
+		}),
+	},
+
+	// =========================================================================
+	// 1. AXE
+	// =========================================================================
 	{
 		ID = "perk.rf_dismemberment",
 		Key = "RF_Dismemberment",
@@ -41,7 +152,7 @@ local adjustedDescriptions = [
 			Effects = [{
 				Type = ::UPD.EffectType.Passive,
 				Description = [
-					"Deal " + ::MSU.Text.colorPositive("+20%") + " Armor Damage",
+					"[$ $|Skill+chop], [$ $|Skill+split_man], and [$ $|Skill+rf_hew_skill] cost " + ::MSU.Text.colorPositive("20%") + " less [Fatigue|Concept.Fatigue]",
 					"When inflicting an [injury|Concept.InjuryTemporary] with an Attack, if you meet the [threshold|Concept.InjuryThreshold] for the lowest possible [injury|Concept.InjuryTemporary], instead inflict one with the highest [threshold|Concept.InjuryThreshold]",
 					"Gain " + ::MSU.Text.colorPositive("+20%") + " chance to hit the body part with the most [temporary injuries|Concept.InjuryTemporary]",
 				],
@@ -61,8 +172,23 @@ local adjustedDescriptions = [
 			Effects = [{
 				Type = ::UPD.EffectType.Passive,
 				Description = [
-					"Bow Ranged Attacks have " + ::MSU.Text.colorPositive("+1") + " Range",
-					"Your attacks are " + ::MSU.Text.colorPositive("50%") + " less likely to hit the [Cover|Concept.Cover], when you have no clear line of fire on your target",
+					"[$ $|Skill+aimed_shot] costs " + ::MSU.Text.colorPositive("20%") + " less [Fatigue|Concept.Fatigue] and has " + ::MSU.Text.colorPositive("+1") + " Range",
+					"Your attacks are " + ::MSU.Text.colorPositive("50%") + " less likely to hit [Cover|Concept.Cover] when you have no clear line of fire on your target",
+				],
+			}],
+		}),
+	},
+	{
+		ID = "perk.wpr_quick_shot",
+		Key = "WPR_QuickShot",
+		Description = ::UPD.getDescription({
+			Fluff = "Draw, loose, repeat—faster than they can close the gap.",
+			Requirement = "Bow",
+			Effects = [{
+				Type = ::UPD.EffectType.Passive,
+				Description = [
+					"[$ $|Skill+quick_shot] costs " + ::MSU.Text.colorPositive("20%") + " less [Fatigue|Concept.Fatigue] and " + ::MSU.Text.colorPositive("-1") + " [Action Point|Concept.ActionPoints]",
+					"Every subsequent use of [$ $|Skill+quick_shot] on the same [turn|Concept.Turn] has " + ::MSU.Text.colorNegative("-10%") + " [$ $|Concept.Hitchance] (stacking)",
 				],
 			}],
 		}),
@@ -84,7 +210,8 @@ local adjustedDescriptions = [
 				{
 					Type = ::UPD.EffectType.Passive,
 					Description = [
-						"All Bow Skills that you have not used yet this battle, have " + ::MSU.Text.colorPositive("+15%") + " [$ $|Concept.Hitchance]",
+						"[$ $|Skill+rf_arrow_to_the_knee_skill] and [$ $|Skill+rf_flaming_arrows_skill] cost " + ::MSU.Text.colorPositive("20%") + " less [Fatigue|Concept.Fatigue]",
+						"All Bow Skills that you have not used yet this battle have " + ::MSU.Text.colorPositive("+15%") + " [$ $|Concept.Hitchance]",
 					],
 				},
 			],
@@ -103,8 +230,8 @@ local adjustedDescriptions = [
 			Effects = [{
 				Type = ::UPD.EffectType.Passive,
 				Description = [
+					"[$ $|Skill+decapitate] costs " + ::MSU.Text.colorPositive("20%") + " less [Fatigue|Concept.Fatigue]",
 					"Once per [round|Concept.Round] during your [turn|Concept.Turn], when you move next to an [injured|Concept.InjuryTemporary] enemy, recover " + ::MSU.Text.colorPositive(3) + " [Action Points|Concept.ActionPoints]",
-					"Deal " + ::MSU.Text.colorPositive("+50%") + " [$ $|Concept.CriticalDamage] when hitting an [$ $|Concept.Unarmed] character in the Body",
 				],
 			}],
 		}),
@@ -118,8 +245,8 @@ local adjustedDescriptions = [
 			Effects = [{
 				Type = ::UPD.EffectType.Passive,
 				Description = [
-					"Non-AoE Attacks that inflict [$ $|Skill+bleeding_effect] inflict " + ::MSU.Text.colorPositive("5") + " additional stacks of [$ $|Skill+bleeding_effect]",
-					"[$ $|Skill+disarm_skill] gains " + ::MSU.Text.colorPositive("+10%") + " [$ $|Concept.Hitchance]",
+					"[$ $|Skill+cleave], [$ $|Skill+rf_heavy_cleave_skill], [$ $|Skill+rf_great_cleave_skill], [$ $|Skill+rf_voulge_cleave_skill], and [$ $|Skill+whip_skill] cost " + ::MSU.Text.colorPositive("20%") + " less [Fatigue|Concept.Fatigue]",
+					"Non-AoE Cleaver Attacks that inflict [$ $|Skill+bleeding_effect] inflict " + ::MSU.Text.colorPositive("5") + " additional stacks of [$ $|Skill+bleeding_effect]",
 				],
 			}],
 		}),
@@ -137,9 +264,9 @@ local adjustedDescriptions = [
 			Effects = [{
 				Type = ::UPD.EffectType.Passive,
 				Description = [
+					"[$ $|Skill+reload_bolt] and [$ $|Skill+reload_handgonne_skill] cost " + ::MSU.Text.colorPositive("20%") + " less [Fatigue|Concept.Fatigue]",
 					"Your Crossbows and Firearms start each battle loaded, including those carried in the bag, if you have the correct ammunition equipped",
 					"[$ $|Skill+reload_handgonne_skill] with [Handgonnes|Item+handgonne] costs " + ::MSU.Text.colorPositive("-1") + " [Action Point|Concept.ActionPoints]",
-					"Gain " + ::MSU.Text.colorPositive("+1") + " [Vision|Concept.SightDistance] if you wear a Helmet with a vision penalty",
 				],
 			}],
 		}),
@@ -152,15 +279,17 @@ local adjustedDescriptions = [
 			Requirement = "Crossbow or Firearm",
 			Effects = [
 				{
-					Type = ::UPD.EffectType.Passive,
-					Description = [
-						"Gain " + ::MSU.Text.colorPositive("+1%") + " [chance to hit the head|Concept.ChanceToHitHead] for every 3 [$ $|Concept.Initiative] you have",
-					],
-				},
-				{
 					Type = ::UPD.EffectType.Active,
 					Description = [
 						"Unlock [Take Aim|Skill+rf_take_aim_skill]",
+					],
+				},
+				{
+					Type = ::UPD.EffectType.Passive,
+					Description = [
+						"[Take Aim|Skill+rf_take_aim_skill], [$ $|Skill+shoot_bolt], [$ $|Skill+shoot_stake], [$ $|Skill+fire_handgonne_skill], and [$ $|Skill+ignite_firelance_skill] cost " + ::MSU.Text.colorPositive("20%") + " less [Fatigue|Concept.Fatigue]",
+						"Gain " + ::MSU.Text.colorPositive("+1%") + " [chance to hit the head|Concept.ChanceToHitHead] for every 3 [$ $|Concept.Initiative] you have",
+						"Gain " + ::MSU.Text.colorPositive("+1") + " [Vision|Concept.SightDistance] if you wear a Helmet with a vision penalty",
 					],
 				},
 			],
@@ -180,7 +309,22 @@ local adjustedDescriptions = [
 				Type = ::UPD.EffectType.Passive,
 				Description = [
 					"For every character [surrounding|Concept.Surrounding] your target, except the first one, deal " + ::MSU.Text.colorPositive("10%") + " more Damage, gain " + ::MSU.Text.colorPositive("+10%") + " [$ $|Concept.ArmorPenetration] and " + ::MSU.Text.colorNegative("-10%") + " [chance to hit the head|Concept.ChanceToHitHead]",
-					"[$ $|Skill+puncture] and [$ $|Skill+deathblow_skill] cost " + ::MSU.Text.colorPositive("-1") + " [Action Point|Concept.ActionPoints]",
+					"Once per [round|Concept.Round], the first use of your offhand item [weighing|Concept.Weight] less than " + ::MSU.Text.colorPositive(10) + " costs no [Action Points|Concept.ActionPoints]",
+				],
+			}],
+		}),
+	},
+	{
+		ID = "perk.wpr_going_in_for_the_kill",
+		Key = "WPR_GoingInForTheKill",
+		Description = ::UPD.getDescription({
+			Fluff = "Once they bleed, drive the blade straight home.",
+			Requirement = "Dagger",
+			Effects = [{
+				Type = ::UPD.EffectType.Passive,
+				Description = [
+					"[$ $|Skill+deathblow_skill] and [$ $|Skill+puncture] cost " + ::MSU.Text.colorPositive("20%") + " less [Fatigue|Concept.Fatigue] and " + ::MSU.Text.colorPositive("-1") + " [Action Point|Concept.ActionPoints]",
+					"[$ $|Skill+puncture] deals " + ::MSU.Text.colorPositive("+10%") + " more Damage if the target is [injured|Concept.InjuryTemporary]",
 				],
 			}],
 		}),
@@ -194,10 +338,10 @@ local adjustedDescriptions = [
 			Effects = [{
 				Type = ::UPD.EffectType.Passive,
 				Description = [
+					"[$ $|Skill+stab] costs " + ::MSU.Text.colorPositive("20%") + " less [Fatigue|Concept.Fatigue]",
 					"Dagger Attacks with a range of 1 tile can now target enemies up to 2 tiles away",
 					"Attacking from 2 tiles away moves you 1 tile closer before the Attack",
 					"If the Attack hits, you automatically return to your original tile",
-					"Once per [round|Concept.Round], the first use of your offhand item [weighing|Concept.Weight] less than " + ::MSU.Text.colorPositive(10) + " costs no [Action Points|Concept.ActionPoints]",
 				],
 			}],
 		}),
@@ -207,6 +351,22 @@ local adjustedDescriptions = [
 	// 6. FLAIL
 	// =========================================================================
 	{
+		ID = "perk.mastery.flail",
+		Key = "SpecFlail",
+		Description = ::UPD.getDescription({
+			Fluff = "Master flails and circumvent your opponent\'s shield.",
+			Requirement = "Flail",
+			Effects = [{
+				Type = ::UPD.EffectType.Passive,
+				Description = [
+					"[$ $|Skill+flail_skill], [$ $|Skill+lash_skill], [$ $|Skill+hail_skill], [$ $|Skill+cascade_skill], [$ $|Skill+pound], Poleflail, and Pole Lash cost " + ::MSU.Text.colorPositive("20%") + " less [Fatigue|Concept.Fatigue]",
+					"[$ $|Skill+lash_skill] and [$ $|Skill+hail_skill] (and Pole Lash) ignore the defense bonus granted by shields, but not [$ $|Skill+shieldwall_effect]",
+					"After you use a Flail Skill, gain [$ $|Skill+rf_from_all_sides_effect]",
+				],
+			}],
+		}),
+	},
+	{
 		ID = "perk.rf_whirling_death",
 		Key = "RF_WhirlingDeath",
 		Description = ::UPD.getDescription({
@@ -214,15 +374,15 @@ local adjustedDescriptions = [
 			Requirement = "Flail",
 			Effects = [
 				{
-					Type = ::UPD.EffectType.Passive,
-					Description = [
-						"After you use a Flail Skill, gain [$ $|Skill+rf_from_all_sides_effect]",
-					],
-				},
-				{
 					Type = ::UPD.EffectType.Active,
 					Description = [
 						"Unlock [$ $|Skill+hd_whirling_death_skill]",
+					],
+				},
+				{
+					Type = ::UPD.EffectType.Passive,
+					Description = [
+						"[$ $|Skill+hd_whirling_death_skill] costs " + ::MSU.Text.colorPositive("20%") + " less [Fatigue|Concept.Fatigue]",
 					],
 				},
 			],
@@ -233,42 +393,41 @@ local adjustedDescriptions = [
 	// 7. HAMMER
 	// =========================================================================
 	{
-		ID = "perk.rf_deep_impact",
-		Key = "RF_DeepImpact",
+		ID = "perk.wpr_hammer_mastery",
+		Key = "WPR_HammerMastery",
 		Description = ::UPD.getDescription({
-			Fluff = "Clear a path with every strike, claiming the ground as your own.",
+			Fluff = "Drive them back and leave them reeling.",
 			Requirement = "Hammer",
 			Effects = [
-				{
-					Type = ::UPD.EffectType.Passive,
-					Description = [
-						"[$ $|Skill+shatter_skill] gains " + ::MSU.Text.colorPositive("+5%") + " [$ $|Concept.Hitchance]",
-						"Knockback chance with [$ $|Skill+shatter_skill] is equal to your [$ $|Concept.RangeSkill] as a percentage",
-						"[$ $|Skill+shatter_skill] knocks enemies back an additional tile for every " + ::MSU.Text.colorNeutral("40") + " [$ $|Concept.RangeSkill] you have",
-						"Stagger chance with [$ $|Skill+shatter_skill] is equal to your [$ $|Concept.Initiative] as a percentage",
-					],
-				},
 				{
 					Type = ::UPD.EffectType.Active,
 					Description = [
 						"Unlock [$ $|Skill+rf_pummel_skill]",
 					],
 				},
+				{
+					Type = ::UPD.EffectType.Passive,
+					Description = [
+						"[$ $|Skill+rf_pummel_skill], [$ $|Skill+hammer], [$ $|Skill+batter_skill], and [$ $|Skill+smite_skill] cost " + ::MSU.Text.colorPositive("20%") + " less [Fatigue|Concept.Fatigue]",
+						"Whenever you hit a [Staggered|Skill+staggered_effect] character, apply [$ $|Skill+dazed_effect] for " + ::MSU.Text.colorPositive(1) + " [turn|Concept.Turn]",
+					],
+				},
 			],
 		}),
 	},
 	{
-		ID = "perk.rf_rattle",
-		Key = "RF_Rattle",
+		ID = "perk.rf_deep_impact",
+		Key = "RF_DeepImpact",
 		Description = ::UPD.getDescription({
-			Fluff = "Leave nothing in reserve, strike with everything you\'ve got!",
+			Fluff = "Clear a path with every strike, claiming the ground as your own.",
 			Requirement = "Hammer",
 			Effects = [{
 				Type = ::UPD.EffectType.Passive,
 				Description = [
-					"Whenever you use an Attack Skill during your [turn|Concept.Turn], spend all remaining [Action Points|Concept.ActionPoints] and deal " + ::MSU.Text.colorPositive("8%") + " more Damage and Shield Damage during that Skill for every [Action Point|Concept.ActionPoints] spent this way",
-					"This bonus is " + ::MSU.Text.colorPositive("doubled") + " for one-handed weapons",
-					::MSU.Text.colorPositive("50%") + " of the Armor Damage you deal to one body part is also dealt to the other body part",
+					"[$ $|Skill+shatter_skill] costs " + ::MSU.Text.colorPositive("20%") + " less [Fatigue|Concept.Fatigue] and gains " + ::MSU.Text.colorPositive("+5%") + " [$ $|Concept.Hitchance]",
+					"Knockback chance with [$ $|Skill+shatter_skill] is equal to your [$ $|Concept.RangeSkill] as a percentage",
+					"[$ $|Skill+shatter_skill] knocks enemies back an additional tile for every " + ::MSU.Text.colorNeutral("40") + " [$ $|Concept.RangeSkill] you have",
+					"Stagger chance with [$ $|Skill+shatter_skill] is equal to your [$ $|Concept.Initiative] as a percentage",
 				],
 			}],
 		}),
@@ -278,18 +437,32 @@ local adjustedDescriptions = [
 	// 8. MACE
 	// =========================================================================
 	{
-		ID = "perk.rf_concussive_strikes",
-		Key = "RF_ConcussiveStrikes",
+		ID = "perk.wpr_concussive_strikes",
+		Key = "WPR_ConcussiveStrikes",
 		Description = ::UPD.getDescription({
-			Fluff = "Crush one, and watch the shockwave rattle the rest!",
+			Fluff = "One solid blow to the helm ends the fight.",
 			Requirement = "Mace",
 			Effects = [{
 				Type = ::UPD.EffectType.Passive,
 				Description = [
+					"[$ $|Skill+knock_out], [$ $|Skill+strike_down_skill], and [$ $|Skill+knock_over_skill] cost " + ::MSU.Text.colorPositive("20%") + " less [Fatigue|Concept.Fatigue]",
 					"[$ $|Skill+knock_out] and [$ $|Skill+knock_over_skill] have a " + ::MSU.Text.colorPositive("100%") + " chance to apply [$ $|Skill+stunned_effect]",
-					"[$ $|Skill+strike_down_skill] [stuns|Skill+stunned_effect] the target for an additional [Turn|Concept.Turn]",
-					"Whenever you [stun|Skill+stunned_effect] or kill an enemy, apply [$ $|Skill+dazed_effect] to all enemies adjacent to the target for " + ::MSU.Text.colorPositive(1) + " [turn|Concept.Turn]",
-					"Whenever you hit a [Staggered|Skill+staggered_effect] character, apply [$ $|Skill+dazed_effect] for " + ::MSU.Text.colorPositive(1) + " [Turn|Concept.Turn]",
+					"[$ $|Skill+strike_down_skill] [stuns|Skill+stunned_effect] the target for an additional [turn|Concept.Turn]",
+				],
+			}],
+		}),
+	},
+	{
+		ID = "perk.rf_bone_breaker",
+		Key = "RF_BoneBreaker",
+		Description = ::UPD.getDescription({
+			Fluff = "Snap, crunch, crumble. Music to your ears!",
+			Requirement = "Mace Attack",
+			Effects = [{
+				Type = ::UPD.EffectType.Passive,
+				Description = [
+					"[$ $|Skill+bash], [$ $|Skill+cudgel_skill], and [$ $|Skill+crumble_skill] cost " + ::MSU.Text.colorPositive("20%") + " less [Fatigue|Concept.Fatigue]",
+					::MSU.Text.colorPositive("75%") + " of the Armor Damage you deal is treated as additional [Hitpoint|Concept.Hitpoints] Damage for the purpose of inflicting [injuries|Concept.InjuryTemporary]",
 				],
 			}],
 		}),
@@ -307,9 +480,9 @@ local adjustedDescriptions = [
 			Effects = [{
 				Type = ::UPD.EffectType.Passive,
 				Description = [
+					"[$ $|Skill+strike_skill], [$ $|Skill+impale], [$ $|Skill+reap_skill], and [$ $|Skill+rupture] cost " + ::MSU.Text.colorPositive("20%") + " less [Fatigue|Concept.Fatigue]",
 					"Enemies at a distance of 2 tiles, which you can target with any polearm skill, are [surrounded|Concept.Surrounding] by you, while it is not your [turn|Concept.Turn]",
 					"Does not work while [$ $|Concept.Stunned] or [$ $|Skill+hd_dummy_morale_state_fleeing]",
-					"[$ $|Skill+hook] and [$ $|Skill+repel] gain " + ::MSU.Text.colorPositive("+15%") + " [$ $|Concept.Hitchance]",
 				],
 			}],
 		}),
@@ -334,6 +507,21 @@ local adjustedDescriptions = [
 	// 10. SPEAR
 	// =========================================================================
 	{
+		ID = "perk.wpr_stand_your_ground",
+		Key = "WPR_StandYourGround",
+		Description = ::UPD.getDescription({
+			Fluff = "Plant your boots, lower the shaft, and let them break upon your point.",
+			Requirement = "Spear",
+			Effects = [{
+				Type = ::UPD.EffectType.Passive,
+				Description = [
+					"[$ $|Skill+spearwall] costs " + ::MSU.Text.colorPositive("20%") + " less [Fatigue|Concept.Fatigue]",
+					"[$ $|Skill+spearwall] can be used while [Engaged in Melee|Concept.ZoneOfControl] and is no longer disabled when enemies overcome it",
+				],
+			}],
+		}),
+	},
+	{
 		ID = "perk.rf_through_the_gaps",
 		Key = "RF_ThroughTheGaps",
 		Description = ::UPD.getDescription({
@@ -342,24 +530,10 @@ local adjustedDescriptions = [
 			Effects = [{
 				Type = ::UPD.EffectType.Passive,
 				Description = [
+					"[$ $|Skill+thrust] and [$ $|Skill+prong_skill] cost " + ::MSU.Text.colorPositive("75%") + " less [Fatigue|Concept.Fatigue]",
 					"Your Attacks against targets with armor will always target the body part with the lowest armor",
 					"You no longer deal [$ $|Concept.CriticalDamage] on a [hit to the head|Concept.ChanceToHitHead]",
 					"[Reach Advantage|Concept.ReachAdvantage] grants an additional " + ::MSU.Text.colorizeMultWithText(::Reforged.Reach.ReachAdvantageMult) + " [$ $|Concept.MeleeSkill]",
-				],
-			}],
-		}),
-	},
-	{
-		ID = "perk.rf_king_of_all_weapons",
-		Key = "RF_KingOfAllWeapons",
-		Description = ::UPD.getDescription({
-			Fluff = "Wield the spear with unmatched endurance!",
-			Requirement = "Spear",
-			Effects = [{
-				Type = ::UPD.EffectType.Passive,
-				Description = [
-					"Your Spear Attacks cost no [Fatigue|Concept.Fatigue]",
-					"[$ $|Skill+spearwall] can be used while [Engaged in Melee|Concept.ZoneOfControl] and is no longer disabled when enemies overcome it",
 				],
 			}],
 		}),
@@ -376,19 +550,37 @@ local adjustedDescriptions = [
 			Requirement = "Sword",
 			Effects = [
 				{
-					Type = ::UPD.EffectType.Passive,
-					Description = [
-						"Have " + ::MSU.Text.colorPositive("10%") + " more [$ $|Concept.Initiative] until the start of your next [turn|Concept.Turn] whenever you move a tile during your [turn|Concept.Turn]",
-						"Whenever you attack an enemy whose [turn|Concept.Turn] has already started, lower their [$ $|Concept.Initiative] by a stacking " + ::MSU.Text.colorNegative("15%") + " (up to " + ::MSU.Text.colorNegative("90%") + ") until the start of their next [turn|Concept.Turn]",
-					],
-				},
-				{
 					Type = ::UPD.EffectType.Active,
 					Description = [
 						"Unlock [$ $|Skill+rf_passing_step_skill]",
 					],
 				},
+				{
+					Type = ::UPD.EffectType.Passive,
+					Description = [
+						"[$ $|Skill+slash], [$ $|Skill+overhead_strike], [$ $|Skill+lunge_skill], [$ $|Skill+rf_sword_thrust_skill], [$ $|Skill+slash_lightning], and [$ $|Skill+rf_passing_step_skill] cost " + ::MSU.Text.colorPositive("20%") + " less [Fatigue|Concept.Fatigue]",
+						"Have " + ::MSU.Text.colorPositive("10%") + " more [$ $|Concept.Initiative] until the start of your next [turn|Concept.Turn] whenever you move a tile during your [turn|Concept.Turn]",
+						"Whenever you attack an enemy whose [turn|Concept.Turn] has already started, lower their [$ $|Concept.Initiative] by a stacking " + ::MSU.Text.colorNegative("15%") + " (up to " + ::MSU.Text.colorNegative("90%") + ") until the start of their next [turn|Concept.Turn]",
+					],
+				},
 			],
+		}),
+	},
+	{
+		ID = "perk.rf_en_garde",
+		Key = "RF_EnGarde",
+		Description = ::UPD.getDescription({
+			Fluff = "You\'ve become so well-practiced with a blade that attacking and defending are done congruously!",
+			Requirement = "Sword",
+			Effects = [{
+				Type = ::UPD.EffectType.Passive,
+				Description = [
+					"[$ $|Skill+riposte] costs " + ::MSU.Text.colorPositive("20%") + " less [Fatigue|Concept.Fatigue]",
+					"Gain " + ::MSU.Text.colorPositive("+10") + " [$ $|Concept.MeleeSkill] while it is not your [turn|Concept.Turn]",
+					"[$ $|Skill+riposte_effect] is no longer removed when you get hit or do a counter attack",
+					"Recover " + ::MSU.Text.colorPositive("1") + " [Action Point|Concept.ActionPoints] whenever an enemy misses a Melee Attack against you",
+				],
+			}],
 		}),
 	},
 
@@ -396,60 +588,25 @@ local adjustedDescriptions = [
 	// 12. THROWABLE
 	// =========================================================================
 	{
-		ID = "perk.rf_hybridization",
-		Key = "RF_Hybridization",
+		ID = "perk.wpr_catch",
+		Key = "WPR_Catch",
 		Description = ::UPD.getDescription({
-			Fluff = "Every tool has its use.",
-			Effects = [{
-				Type = ::UPD.EffectType.Passive,
-				Description = [
-					"Unlock one extra [bag slot|Concept.BagSlots]. This does not work if you have [Weapon Master|Perk+perk_rf_weapon_master]",
-					"Once per [round|Concept.Round], after you use a Throwable Attack, swapping any item becomes a free action",
-					"Piercing Throwable Attacks apply [$ $|Skill+rf_arrow_to_the_knee_debuff_effect] when hitting the body",
-					"Cutting Throwable Attacks apply [$ $|Skill+overwhelmed_effect]",
-					"Headshots with Blunt Throwable Attacks apply [$ $|Skill+staggered_effect]. All hits with Blunt Throwable Attacks apply [$ $|Skill+stunned_effect] if already [$ $|Skill+staggered_effect]",
-					"[$ $|Item+throwing_spear] deal " + ::MSU.Text.colorizeMultWithText(2.0) + " Damage to shields",
-				],
-			}],
-		}),
-	},
-	{
-		ID = "perk.rf_opportunist",
-		Key = "RF_Opportunist",
-		Description = ::UPD.getDescription({
-			Fluff = "Glide over terrain and strike before your enemies even see you coming.",
+			Fluff = "Close in, let fly, and already have your next weapon in hand.",
 			Requirement = "Throwable",
 			Effects = [{
 				Type = ::UPD.EffectType.Passive,
 				Description = [
+					"All Throwable Attacks (except [$ $|Skill+throw_spear_skill]) cost " + ::MSU.Text.colorPositive("20%") + " less [Fatigue|Concept.Fatigue]",
 					"Your first Throwable Attack each [round|Concept.Round] deals " + ::MSU.Text.colorizeMultWithText(1.3) + " Damage",
+					"Once per [round|Concept.Round], after you use a Throwable Attack, swapping any item becomes a free action",
 					"After moving 3 tiles during your [turn|Concept.Turn], Throwable Attacks cost " + ::MSU.Text.colorPositive(-5) + " [Action Points|Concept.ActionPoints], until you use a Throwable Attack, [wait|Concept.Wait] or end your [turn|Concept.Turn]",
-					"Moving costs " + ::MSU.Text.colorPositive(-2) + " [Fatigue|Concept.Fatigue]",
 				],
 			}],
 		}),
 	},
 
 	// =========================================================================
-	// UNIVERSAL WEAPON MASTERY (new Tier 4 General perk)
-	// =========================================================================
-	{
-		ID = "perk.wpr_weapon_mastery",
-		Key = "WPR_WeaponMastery",
-		Description = ::UPD.getDescription({
-			Fluff = "Wield any weapon with practiced economy of motion.",
-			Effects = [{
-				Type = ::UPD.EffectType.Passive,
-				Description = [
-					"Weapon Skills cost " + ::MSU.Text.colorPositive("20%") + " less [Fatigue|Concept.Fatigue]",
-				],
-			}],
-			Footer = ::MSU.Text.colorNegative("Cannot be unlocked if Keep it Simple is unlocked"),
-		}),
-	},
-
-	// =========================================================================
-	// KEEP IT SIMPLE (reworked Tier 1 Laborer perk, mutually exclusive with Weapon Mastery)
+	// OTHER MODIFIED PERKS
 	// =========================================================================
 	{
 		ID = "perk.hd_keep_it_simple",
@@ -459,16 +616,12 @@ local adjustedDescriptions = [
 			Effects = [{
 				Type = ::UPD.EffectType.Passive,
 				Description = [
-					"Weapon Skills cost " + ::MSU.Text.colorPositive("15%") + " less [Fatigue|Concept.Fatigue] and gain " + ::MSU.Text.colorPositive("+5%") + " [$ $|Concept.Hitchance] with any weapon you do not have Weapon Mastery for",
+					"Abilities from any weapon type for which you have no perks cost " + ::MSU.Text.colorPositive("15%") + " less [Fatigue|Concept.Fatigue] and gain " + ::MSU.Text.colorPositive("+5%") + " [$ $|Concept.Hitchance]",
 				],
 			}],
-			Footer = ::MSU.Text.colorNegative("Prevents unlocking Weapon Mastery"),
+			Footer = ::MSU.Text.colorNegative("Taking a shared weapon perk disables this effect for all weapon types in that perk; perks that discount specific weapon skills (such as Crippling Strikes for Gash/Gouge) also disable it for those skills"),
 		}),
 	},
-
-	// =========================================================================
-	// WEAPON MASTER (updated unlock requirement: 2 weapon perks)
-	// =========================================================================
 	{
 		ID = "perk.rf_weapon_master",
 		Key = "RF_WeaponMaster",
@@ -482,7 +635,7 @@ local adjustedDescriptions = [
 					"If you have the weapon group for your equipped weapon, gain all weapon perks from that perk group",
 				],
 			}],
-			Footer = ::MSU.Text.colorNegative("This perk can only be unlocked after unlocking 2 weapon perks"),
+			Footer = ::MSU.Text.colorNegative("This perk can only be unlocked after unlocking 2 other weapon perks"),
 		}),
 	},
 
@@ -499,6 +652,7 @@ local adjustedDescriptions = [
 				{
 					Type = ::UPD.EffectType.Passive,
 					Description = [
+						"[$ $|Skill+round_swing] gains " + ::MSU.Text.colorPositive("+5%") + " [$ $|Concept.Hitchance]",
 						"[$ $|Skill+split_shield] applies [$ $|Skill+dazed_effect] for " + ::MSU.Text.colorPositive(1) + " [turn|Concept.Turn]",
 					],
 				},
@@ -587,20 +741,6 @@ local adjustedDescriptions = [
 		}),
 	},
 	{
-		ID = "perk.mastery.flail",
-		Key = "SpecFlail",
-		Description = ::UPD.getDescription({
-			Fluff = "Master flails and circumvent your opponent\'s shield.",
-			Requirement = "Flail",
-			Effects = [{
-				Type = ::UPD.EffectType.Passive,
-				Description = [
-					"After you use a Flail Skill, gain [$ $|Skill+rf_from_all_sides_effect]",
-				],
-			}],
-		}),
-	},
-	{
 		ID = "perk.mastery.hammer",
 		Key = "SpecHammer",
 		Description = ::UPD.getDescription({
@@ -624,9 +764,9 @@ local adjustedDescriptions = [
 			Effects = [{
 				Type = ::UPD.EffectType.Passive,
 				Description = [
-					"Whenever you hit a [Staggered|Skill+staggered_effect] character, apply [$ $|Skill+dazed_effect] for " + ::MSU.Text.colorPositive(1) + " [Turn|Concept.Turn]",
+					"Whenever you hit a [Staggered|Skill+staggered_effect] character, apply [$ $|Skill+dazed_effect] for " + ::MSU.Text.colorPositive(1) + " [turn|Concept.Turn]",
 					"[$ $|Skill+knock_out] and [$ $|Skill+knock_over_skill] have a " + ::MSU.Text.colorPositive("100%") + " chance to apply [$ $|Skill+stunned_effect]",
-					"[$ $|Skill+strike_down_skill] [stuns|Skill+stunned_effect] the target for an additional [Turn|Concept.Turn]",
+					"[$ $|Skill+strike_down_skill] [stuns|Skill+stunned_effect] the target for an additional [turn|Concept.Turn]",
 				],
 			}],
 		}),
@@ -670,6 +810,8 @@ local adjustedDescriptions = [
 			Effects = [{
 				Type = ::UPD.EffectType.Passive,
 				Description = [
+					"[$ $|Skill+gash_skill] becomes " + ::MSU.Text.colorPositive("100%") + " more effective at inflicting [Injuries|Concept.Injury]",
+					"[$ $|Skill+split] and [$ $|Skill+swing] gain " + ::MSU.Text.colorPositive("+10%") + " [$ $|Concept.Hitchance]",
 					"Whenever you attack an enemy whose [turn|Concept.Turn] has already started, lower their [$ $|Concept.Initiative] by a stacking " + ::MSU.Text.colorNegative("15%") + " (up to " + ::MSU.Text.colorNegative("90%") + ") until the start of their next [turn|Concept.Turn]",
 				],
 			}],
@@ -692,7 +834,11 @@ local adjustedDescriptions = [
 	},
 ];
 
-foreach (description in adjustedDescriptions)
+foreach (entry in perks)
 {
-	::UPD.setDescription(description.ID, description.Key, ::Reforged.Mod.Tooltips.parseString(description.Description));
+	local perkDef = ::Const.Perks.findById(entry.ID);
+	if (perkDef == null) continue;
+
+	::Const.Strings.PerkDescription[entry.Key] <- entry.Description;
+	perkDef.Tooltip = entry.Description;
 }

@@ -1,9 +1,9 @@
 // =========================================================================================
-// Weapon Mastery Fatigue Removal & Enemy Mastery Safety
+// Legacy / Enemy-Only Weapon Mastery Safety
 // =========================================================================================
-// All 12 weapon masteries are removed from player weapon perk groups, and the 20% fatigue
-// cost reduction is removed from the entire game. Enemies that directly add perk_mastery_*
-// still work without crashing and without receiving the 20% fatigue discount.
+// Sets HD_FatigueCostMult = 1.0 on the 11 removed weapon masteries (Flail Mastery is now a
+// player perk handled in flail.nut) so enemies spawning with them don't get global 20%
+// fatigue discounts while still keeping their non-fatigue effects intact.
 // =========================================================================================
 
 local masteryScripts = [
@@ -12,7 +12,6 @@ local masteryScripts = [
 	"scripts/skills/perks/perk_mastery_cleaver",
 	"scripts/skills/perks/perk_mastery_crossbow",
 	"scripts/skills/perks/perk_mastery_dagger",
-	"scripts/skills/perks/perk_mastery_flail",
 	"scripts/skills/perks/perk_mastery_hammer",
 	"scripts/skills/perks/perk_mastery_mace",
 	"scripts/skills/perks/perk_mastery_polearm",
@@ -29,7 +28,7 @@ foreach (script in masteryScripts)
 	});
 }
 
-// In Hardened, Bow/Flail/Mace masteries accidentally gated non-fatigue effects inside
+// In Hardened, Bow and Mace masteries accidentally gated non-fatigue effects inside
 // `if (this.m.HD_FatigueCostMult != 1.0)`. Restore those non-fatigue effects when
 // HD_FatigueCostMult == 1.0 so enemies spawning with these masteries behave consistently.
 
@@ -49,13 +48,6 @@ foreach (script in masteryScripts)
 			}
 		}
 	}
-});
-
-// Pound's 50% headshot stun chance is now intrinsic to the skill, so prevent Flail Mastery
-// from ever adding an extra +50% on top of it.
-::WeaponPerkRework.HooksMod.hook("scripts/skills/perks/perk_mastery_flail", function(q)
-{
-	q.m.HD_HeadshotStunChanceAdd = 0;
 });
 
 ::WeaponPerkRework.HooksMod.hook("scripts/skills/perks/perk_mastery_mace", function(q)

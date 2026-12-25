@@ -7,7 +7,7 @@ cd "$(dirname "$0")"
 
 MOD_NAME="mod_reforged_weapon_perk_rework"
 ZIP_FILE="${MOD_NAME}.zip"
-CONTENTS=(scripts "${MOD_NAME}")
+CONTENTS=(scripts gfx "${MOD_NAME}")
 
 if ! command -v zip >/dev/null 2>&1; then
 	echo "error: 'zip' is required but was not found in PATH" >&2

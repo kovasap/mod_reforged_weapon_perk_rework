@@ -1,31 +1,103 @@
 // =========================================================================================
-// Baseline Weapon Skill Adjustments
+// Active Weapon Skill Hooks & Built-In Effects
 // =========================================================================================
-// Mastery effects that do not neatly fit either of a weapon's 2 thematic perks are added to
-// the weapon skills by default:
-//   - Axe: Round Swing +5% Hitchance (-10% instead of -15%)
-//   - Flail: Lash & Hail ignore shield defense bonuses (but not Shieldwall)
-//   - Flail: Pound 50% chance to stun on head hits
-//   - Sword: Split & Swing +10% Hitchance (0% instead of -10%)
-//   - Sword: Gash 50% lower injury threshold (0.50 instead of 0.66)
+// 1. Built-in (no perk required):
+//    - Pound has a 50% chance to apply Stunned on head hits.
+// 2. Perk-gated skill integration:
+//    - Round Swing: +5% Hitchance when the actor has Hurricane of Steel.
+//    - Split & Swing: +10% Hitchance when the actor has Follow Through.
+//    - Gash: 50% lower injury threshold when the actor has Crippling Strikes.
+//    - Hook & Repel: Control the Engagement morale checks, +20% next-turn damage buff,
+//      and guaranteed injury on fall damage.
 // =========================================================================================
 
-local function getActorPropertiesSafe( _skill )
+local function getActorSafe( _skill )
 {
 	local container = _skill.getContainer();
 	if (::MSU.isNull(container)) return null;
 	local actor = container.getActor();
 	if (::MSU.isNull(actor)) return null;
-	return actor.getCurrentProperties();
+	return actor;
 }
 
+local function getAdjacentAllies( _tile, _faction )
+{
+	local ret = {};
+	if (_tile == null) return ret;
+
+	for (local i = 0; i < 6; i++)
+	{
+		if (!_tile.hasNextTile(i)) continue;
+		local nextTile = _tile.getNextTile(i);
+		if (!nextTile.IsOccupiedByActor) continue;
+		if (::Math.abs(nextTile.Level - _tile.Level) > 1) continue;
+
+		local entity = nextTile.getEntity();
+		if (::MSU.isNull(entity) || !entity.isAlive() || entity.isDying() || entity.isNonCombatant()) continue;
+
+		if (entity.getFaction() == _faction || ::Tactical.Entities.isAllied(_faction, entity.getFaction()))
+		{
+			ret[entity.getID()] <- entity;
+		}
+	}
+	return ret;
+}
+
+local function applyControlTheEngagementMoveEffects( _user, _target, _originTile, _destTile )
+{
+	if (::MSU.isNull(_user) || ::MSU.isNull(_target) || _originTile == null || _destTile == null) return;
+	if (_originTile.ID == _destTile.ID) return;
+	if (_user.isAlliedWith(_target)) return;
+
+	local faction = _user.getFaction();
+	local alliesBefore = getAdjacentAllies(_originTile, faction);
+	local alliesAfter = getAdjacentAllies(_destTile, faction);
+
+	// 1. Positive morale check for friendly characters that the enemy was moved away from
+	foreach (allyID, ally in alliesBefore)
+	{
+		if (allyID in alliesAfter) continue;
+
+		local moraleState = ally.getMoraleState();
+		if (moraleState != ::Const.MoraleState.Fleeing && moraleState < ::Const.MoraleState.Confident)
+		{
+			ally.checkMorale(1, ::Const.Morale.RallyBaseDifficulty, ::Const.MoraleCheckType.Default);
+		}
+	}
+
+	// 2. +20% next-turn first-attack damage bonus for friendly characters the enemy was moved next to
+	if (_target.isAlive() && !_target.isDying())
+	{
+		foreach (allyID, ally in alliesAfter)
+		{
+			if (allyID in alliesBefore) continue;
+
+			local eff = ally.getSkills().getSkillByID("effects.wpr_control_opportunity");
+			if (eff == null)
+			{
+				eff = ::new("scripts/skills/effects/wpr_control_opportunity_effect");
+				ally.getSkills().add(eff);
+			}
+			eff.addTarget(_target);
+		}
+	}
+}
+
+// Built-in: Pound has a 50% chance to apply Stunned on head hits
+::WeaponPerkRework.HooksMod.hook("scripts/skills/actives/pound", function(q)
+{
+	q.m.HD_HeadshotStunChance = 50;
+});
+
+// Round Swing: +5% Hitchance with Hurricane of Steel
 ::WeaponPerkRework.HooksMod.hook("scripts/skills/actives/round_swing", function(q)
 {
 	q.getTooltip = @(__original) function()
 	{
-		local p = getActorPropertiesSafe(this);
-		if (p == null) return __original();
+		local actor = getActorSafe(this);
+		if (actor == null || !actor.getSkills().hasSkill("perk.wpr_hurricane_of_steel")) return __original();
 
+		local p = actor.getCurrentProperties();
 		local oldSpecialized = p.IsSpecializedInAxes;
 		p.IsSpecializedInAxes = true;
 		local ret = __original();
@@ -35,13 +107,14 @@ local function getActorPropertiesSafe( _skill )
 
 	q.onAnySkillUsed = @(__original) function( _skill, _targetEntity, _properties )
 	{
-		local p = getActorPropertiesSafe(this);
-		if (p == null)
+		local actor = getActorSafe(this);
+		if (actor == null || !actor.getSkills().hasSkill("perk.wpr_hurricane_of_steel"))
 		{
 			__original(_skill, _targetEntity, _properties);
 			return;
 		}
 
+		local p = actor.getCurrentProperties();
 		local oldSpecialized = p.IsSpecializedInAxes;
 		p.IsSpecializedInAxes = true;
 		__original(_skill, _targetEntity, _properties);
@@ -49,15 +122,17 @@ local function getActorPropertiesSafe( _skill )
 	}
 });
 
+// Split & Swing: +10% Hitchance with Follow Through
 foreach (script in ["scripts/skills/actives/split", "scripts/skills/actives/swing"])
 {
 	::WeaponPerkRework.HooksMod.hook(script, function(q)
 	{
 		q.getTooltip = @(__original) function()
 		{
-			local p = getActorPropertiesSafe(this);
-			if (p == null) return __original();
+			local actor = getActorSafe(this);
+			if (actor == null || !actor.getSkills().hasSkill("perk.wpr_follow_through")) return __original();
 
+			local p = actor.getCurrentProperties();
 			local oldSpecialized = p.IsSpecializedInSwords;
 			p.IsSpecializedInSwords = true;
 			local ret = __original();
@@ -67,13 +142,14 @@ foreach (script in ["scripts/skills/actives/split", "scripts/skills/actives/swin
 
 		q.onAnySkillUsed = @(__original) function( _skill, _targetEntity, _properties )
 		{
-			local p = getActorPropertiesSafe(this);
-			if (p == null)
+			local actor = getActorSafe(this);
+			if (actor == null || !actor.getSkills().hasSkill("perk.wpr_follow_through"))
 			{
 				__original(_skill, _targetEntity, _properties);
 				return;
 			}
 
+			local p = actor.getCurrentProperties();
 			local oldSpecialized = p.IsSpecializedInSwords;
 			p.IsSpecializedInSwords = true;
 			__original(_skill, _targetEntity, _properties);
@@ -82,13 +158,15 @@ foreach (script in ["scripts/skills/actives/split", "scripts/skills/actives/swin
 	});
 }
 
+// Gash: 50% lower injury threshold with Crippling Strikes
 ::WeaponPerkRework.HooksMod.hook("scripts/skills/actives/gash_skill", function(q)
 {
 	q.getTooltip = @(__original) function()
 	{
-		local p = getActorPropertiesSafe(this);
-		if (p == null) return __original();
+		local actor = getActorSafe(this);
+		if (actor == null || !actor.getSkills().hasSkill("perk.crippling_strikes")) return __original();
 
+		local p = actor.getCurrentProperties();
 		local oldSpecialized = p.IsSpecializedInSwords;
 		p.IsSpecializedInSwords = true;
 		local ret = __original();
@@ -98,13 +176,14 @@ foreach (script in ["scripts/skills/actives/split", "scripts/skills/actives/swin
 
 	q.onBeforeTargetHit = @(__original) function( _skill, _targetEntity, _hitInfo )
 	{
-		local p = getActorPropertiesSafe(this);
-		if (p == null)
+		local actor = getActorSafe(this);
+		if (actor == null || !actor.getSkills().hasSkill("perk.crippling_strikes"))
 		{
 			__original(_skill, _targetEntity, _hitInfo);
 			return;
 		}
 
+		local p = actor.getCurrentProperties();
 		local oldSpecialized = p.IsSpecializedInSwords;
 		p.IsSpecializedInSwords = true;
 		__original(_skill, _targetEntity, _hitInfo);
@@ -112,37 +191,69 @@ foreach (script in ["scripts/skills/actives/split", "scripts/skills/actives/swin
 	}
 });
 
-::WeaponPerkRework.HooksMod.hook("scripts/skills/actives/pound", function(q)
+// Hook & Repel: Control the Engagement morale checks, +20% next-turn damage, and guaranteed fall injury
+::WeaponPerkRework.HooksMod.hook("scripts/skills/actives/hook", function(q)
 {
-	q.m.HD_HeadshotStunChance = 50;
+	q.onUse = @(__original) function( _user, _targetTile )
+	{
+		local hasControl = !::MSU.isNull(_user) && _user.getSkills().hasSkill("perk.wpr_control_the_engagement");
+		local target = (hasControl && _targetTile != null && _targetTile.IsOccupiedByActor) ? _targetTile.getEntity() : null;
+		local originTile = _targetTile;
+
+		local ret = __original(_user, _targetTile);
+
+		if (hasControl && !::MSU.isNull(target) && target.isPlacedOnMap())
+		{
+			local destTile = target.getTile();
+			if (destTile != null && destTile.ID != originTile.ID)
+			{
+				applyControlTheEngagementMoveEffects(_user, target, originTile, destTile);
+			}
+		}
+
+		return ret;
+	}
+
+	q.onPulledDown = @(__original) function( _entity, _tag )
+	{
+		if (!::MSU.isNull(_tag.Attacker) && _tag.Attacker.getSkills().hasSkill("perk.wpr_control_the_engagement") && _tag.HitInfo.DamageRegular > 0)
+		{
+			_tag.HitInfo.Injuries = ::Const.Injury.BluntBody;
+			_tag.HitInfo.InjuryThresholdMult = 0.0001;
+		}
+		__original(_entity, _tag);
+	}
 });
 
-foreach (script in ["scripts/skills/actives/lash_skill", "scripts/skills/actives/hail_skill"])
+::WeaponPerkRework.HooksMod.hook("scripts/skills/actives/repel", function(q)
 {
-	::WeaponPerkRework.HooksMod.hook(script, function(q)
+	q.onUse = @(__original) function( _user, _targetTile )
 	{
-		q.create = @(__original) function()
+		local hasControl = !::MSU.isNull(_user) && _user.getSkills().hasSkill("perk.wpr_control_the_engagement");
+		local target = (hasControl && _targetTile != null && _targetTile.IsOccupiedByActor) ? _targetTile.getEntity() : null;
+		local originTile = _targetTile;
+
+		local ret = __original(_user, _targetTile);
+
+		if (hasControl && !::MSU.isNull(target) && target.isPlacedOnMap())
 		{
-			__original();
-			this.m.IsShieldRelevant = false;
+			local destTile = target.getTile();
+			if (destTile != null && destTile.ID != originTile.ID)
+			{
+				applyControlTheEngagementMoveEffects(_user, target, originTile, destTile);
+			}
 		}
 
-		q.getTooltip = @(__original) function()
-		{
-			local p = getActorPropertiesSafe(this);
-			if (p == null) return __original();
+		return ret;
+	}
 
-			local oldSpecialized = p.IsSpecializedInFlails;
-			p.IsSpecializedInFlails = true;
-			local ret = __original();
-			p.IsSpecializedInFlails = oldSpecialized;
-			return ret;
-		}
-
-		q.onAfterUpdate = @(__original) function( _properties )
+	q.onKnockedDown = @(__original) function( _entity, _tag )
+	{
+		if (!::MSU.isNull(_tag.Attacker) && _tag.Attacker.getSkills().hasSkill("perk.wpr_control_the_engagement") && _tag.HitInfo.DamageRegular > 0)
 		{
-			__original(_properties);
-			this.m.IsShieldRelevant = false;
+			_tag.HitInfo.Injuries = ::Const.Injury.BluntBody;
+			_tag.HitInfo.InjuryThresholdMult = 0.0001;
 		}
-	});
-}
+		__original(_entity, _tag);
+	}
+});

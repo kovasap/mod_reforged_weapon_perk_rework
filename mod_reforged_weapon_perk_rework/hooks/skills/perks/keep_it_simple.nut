@@ -1,8 +1,8 @@
 // =========================================================================================
 // Keep it Simple Rework (perk.hd_keep_it_simple)
 // =========================================================================================
-// Grants -15% Fatigue cost and +5% Hitchance with any weapon you do not have Weapon Mastery
-// for. Mutually exclusive with Weapon Mastery (perk.wpr_weapon_mastery).
+// Grants -15% Fatigue cost and +5% Hitchance for all abilities from a weapon type that you
+// have no perks for.
 // Replaces both Hardened's original flat stat modifier and Balanced Backgrounds' rework.
 // =========================================================================================
 
@@ -56,7 +56,8 @@
 		});
 	}
 
-	// Returns true if _skill uses a Weapon item for which this actor does NOT have Weapon Mastery.
+	// Returns true if _skill uses a Weapon item whose weapon type(s) have NO unlocked weapon perks
+	// and is not already discounted by a specific-weapon-skill fatigue perk (like Crippling Strikes).
 	q.WPR_isSkillEligible <- function( _skill )
 	{
 		if (_skill == null || !_skill.isActive()) return false;
@@ -74,24 +75,66 @@
 		if (::MSU.isNull(item)) return false;
 		if (!item.isItemType(::Const.Items.ItemType.Weapon)) return false;
 
-		return !this.WPR_hasWeaponMasteryForItem(item);
+		if (this.WPR_hasAnyPerkForWeapon(item)) return false;
+		if (this.WPR_hasSpecificWeaponSkillFatiguePerk(_skill, item)) return false;
+
+		return true;
 	}
 
-	q.WPR_hasWeaponMasteryForItem <- function( _item )
+	// Checks non-weapon-group perks that reduce Fatigue costs for specific weapon skills
+	// (does not trigger on general Fatigue-reducing perks like Brawny, Finesse, or Savage Strength).
+	q.WPR_hasSpecificWeaponSkillFatiguePerk <- function( _skill, _item )
 	{
 		local container = this.getContainer();
 		if (::MSU.isNull(container)) return false;
 
-		// Universal Weapon Mastery covers all weapons
-		if (container.hasSkill("perk.wpr_weapon_mastery")) return true;
+		local id = _skill.getID();
 
-		// Also respect legacy weapon-specific masteries (e.g. from origins/backgrounds/other mods)
+		// Crippling Strikes discounts Gash and Gouge
+		if ((id == "actives.gash" || id == "actives.rf_gouge") && container.hasSkill("perk.crippling_strikes"))
+		{
+			return true;
+		}
+
+		// Fencer discounts Fencing Sword skills
+		if (_item.isItemType(::Const.Items.ItemType.RF_Fencing) && container.hasSkill("perk.rf_fencer"))
+		{
+			return true;
+		}
+
+		// Swordmaster weapon-specific fatigue perks
+		if (_item.isWeaponType(::Const.Items.WeaponType.Sword) && (container.hasSkill("perk.rf_swordmaster_blade_dancer") || container.hasSkill("perk.rf_swordmaster_reaper")))
+		{
+			return true;
+		}
+
+		return false;
+	}
+
+	q.WPR_hasAnyPerkForWeapon <- function( _item )
+	{
+		local container = this.getContainer();
+		if (::MSU.isNull(container)) return false;
+
 		foreach (weaponTypeName, weaponType in ::Const.Items.WeaponType)
 		{
 			if (!_item.isWeaponType(weaponType)) continue;
 
-			local masteryName = weaponTypeName == "Firearm" ? "crossbow" : weaponTypeName.tolower();
-			if (container.hasSkill("perk.mastery." + masteryName)) return true;
+			local groupName = weaponTypeName == "Firearm" ? "crossbow" : weaponTypeName.tolower();
+
+			// Check legacy weapon mastery perk if present (e.g. from origins/other mods)
+			if (container.hasSkill("perk.mastery." + groupName)) return true;
+
+			local pg = ::DynamicPerks.PerkGroups.findById("pg.rf_" + groupName);
+			if (pg == null) continue;
+
+			foreach (row in pg.getTree())
+			{
+				foreach (perkID in row)
+				{
+					if (container.hasSkill(perkID)) return true;
+				}
+			}
 		}
 
 		return false;

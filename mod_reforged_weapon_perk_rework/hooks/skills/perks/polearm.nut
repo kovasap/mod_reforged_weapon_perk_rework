@@ -1,18 +1,24 @@
 // =========================================================================================
 // Polearm Perks Rework (pg.rf_polearm)
 // =========================================================================================
-//   - Perk 1 (T2): Long Reach (perk.rf_long_reach) — Reach Control & Disruption
-//       * Surround targetable enemies at 2 tiles while not your turn (also fixes Hardened's
-//         inverted isActiveEntity() check)
-//       * Hook and Repel gain +15% Hitchance (from Polearm Mastery)
-//   - Perk 2 (T7): Leverage (perk.rf_leverage) — Formation Synergy (Adjacent Allies)
-//       * First Polearm Attack each turn costs -1 AP per adjacent ally
-//       * Gain Bolster: 1/round positive Morale Check for adjacent allies (from Mastery)
+//   - Long Reach (perk.rf_long_reach, T2):
+//       * -20% Fatigue cost for Strike (excluding Halberd Sunder), Impale, Reap, and Rupture
+//       * Targetable enemies at 2 tiles count as surrounded while not your turn
+//         (also fixes Hardened's inverted isActiveEntity() check)
+//   - Leverage (perk.rf_leverage, T7):
+//       * First Polearm attack each turn costs -1 AP per adjacent ally (Hardened)
+//       * Gain Bolster (1/round positive Morale Check for adjacent allies)
 // =========================================================================================
 
 ::WeaponPerkRework.HooksMod.hook("scripts/skills/perks/perk_rf_long_reach", function(q)
 {
-	q.m.DisplacementHitChanceModifier <- 15;
+	q.m.WPR_FatigueCostMult <- 0.8;
+
+	q.create = @(__original) function()
+	{
+		__original();
+		this.m.Order = ::Const.SkillOrder.Any;
+	}
 
 	// Fix Hardened's inverted `if (!actor.isActiveEntity())` bug so Long Reach is active
 	// while it is NOT your turn, matching its tooltip and Hardened's inline comment.
@@ -30,52 +36,40 @@
 		return weapon != null && weapon.isWeaponType(this.m.RequiredWeaponType);
 	}
 
-	q.onAnySkillUsed = @(__original) function( _skill, _targetEntity, _properties )
-	{
-		__original(_skill, _targetEntity, _properties);
-		if (this.WPR_isValidDisplacementSkill(_skill))
-		{
-			_properties.MeleeSkill += this.m.DisplacementHitChanceModifier;
-		}
-	}
-
-	q.onGetHitFactors = @(__original) function( _skill, _targetTile, _tooltip )
-	{
-		__original(_skill, _targetTile, _tooltip);
-		if (this.WPR_isValidDisplacementSkill(_skill))
-		{
-			_tooltip.push({
-				icon = "ui/tooltips/positive.png",
-				text = ::MSU.Text.colorPositive(this.m.DisplacementHitChanceModifier + "% ") + this.getName(),
-			});
-		}
-	}
-
-	q.onQueryTooltip = @(__original) function( _skill, _tooltip )
-	{
-		__original(_skill, _tooltip);
-		if (this.WPR_isValidDisplacementSkill(_skill))
-		{
-			_tooltip.push({
-				id = 100,
-				type = "text",
-				icon = "ui/icons/hitchance.png",
-				text = "Has " + ::MSU.Text.colorizeValue(this.m.DisplacementHitChanceModifier, {AddSign = true, AddPercent = true}) + ::Reforged.Mod.Tooltips.parseString(" [chance to hit|Concept.Hitchance]"),
-			});
-		}
-	}
-
-	q.WPR_isValidDisplacementSkill <- function( _skill )
+	q.WPR_isLongReachFatigueSkill <- function( _skill )
 	{
 		if (_skill == null || !_skill.isActive()) return false;
-		if (_skill.getID() != "actives.hook" && _skill.getID() != "actives.repel") return false;
 
-		local skillItem = _skill.getItem();
-		if (::MSU.isNull(skillItem)) return false;
-		if (!skillItem.isItemType(::Const.Items.ItemType.Weapon)) return false;
-		if (!skillItem.isWeaponType(::Const.Items.WeaponType.Polearm)) return false;
+		// Exclude Halberd's Sunder (which inherits strike_skill without changing m.ID);
+		// Sunder is covered by Can Opener instead.
+		if ((("ClassName" in _skill) && _skill.ClassName == "rf_halberd_sunder_skill") || _skill.getName() == "Sunder")
+		{
+			return false;
+		}
 
-		return true;
+		switch (_skill.getID())
+		{
+			case "actives.strike":
+			case "actives.impale":
+			case "actives.rupture":
+			case "actives.reap":
+				return true;
+		}
+
+		return false;
+	}
+
+	q.onAfterUpdate = @(__original) function( _properties )
+	{
+		__original(_properties);
+
+		foreach (skill in this.getContainer().getAllSkillsOfType(::Const.SkillType.Active))
+		{
+			if (this.WPR_isLongReachFatigueSkill(skill))
+			{
+				skill.m.FatigueCostMult *= this.m.WPR_FatigueCostMult;
+			}
+		}
 	}
 });
 

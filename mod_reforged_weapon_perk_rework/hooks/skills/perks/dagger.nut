@@ -1,92 +1,99 @@
 // =========================================================================================
 // Dagger Perks Rework (pg.rf_dagger)
 // =========================================================================================
-//   - Perk 1 (T2): Between the Ribs (perk.rf_between_the_ribs) — Lethal Gang-Up Strikes
-//       * Per extra surrounding ally: +10% Damage, +10% Armor Penetration, -10% head chance
-//       * Puncture and Deathblow cost -1 AP (from Dagger Mastery)
-//   - Perk 2 (T7): Hit and Run (perk.rf_swift_stabs) — Skirmishing & Offhand Utility
-//       * 1-tile Dagger Attacks can target enemies 2 tiles away, lunging in and returning on hit
-//       * Once per round, first use of offhand item weighing < 10 costs 0 AP (from Mastery)
+//   - Fight Dirty (perk.rf_between_the_ribs, T2):
+//       * Per surrounding character (except the first): +10% Damage, +10% Armor Penetration,
+//         -10% chance to hit the head (Hardened)
+//       * Once per round, the first use of your offhand item weighing < 10 costs 0 AP
+//   - Going in for the Kill (perk.wpr_going_in_for_the_kill, T4): in scripts/skills/perks/
+//   - Hit and Run (perk.rf_swift_stabs, T7):
+//       * -20% Fatigue cost for Stab
+//       * 1-tile Dagger attacks target up to 2 tiles away, lunge in and return on hit (Hardened)
 // =========================================================================================
 
 ::WeaponPerkRework.HooksMod.hook("scripts/skills/perks/perk_rf_between_the_ribs", function(q)
 {
-	q.onUpdate = @(__original) function( _properties )
-	{
-		__original(_properties);
-		// In Hardened, IsSpecializedInDaggers reduces Puncture and Deathblow AP by 1
-		// (Hardened's stab.nut cancels the AP reduction on Stab)
-		_properties.IsSpecializedInDaggers = true;
-	}
-});
+	q.m.WPR_OffhandFreeThreshold <- 10;
+	q.m.WPR_IsOffhandFreeAvailable <- true;
 
-::WeaponPerkRework.HooksMod.hook("scripts/skills/perks/perk_rf_swift_stabs", function(q)
-{
-	q.m.WeightThreshold <- 10;
-	q.m.IsOffhandSpent <- true;
-	q.m.LastExecutedSkillForFree <- false;
+	q.onNewRound = @(__original) function()
+	{
+		__original();
+		this.m.WPR_IsOffhandFreeAvailable = true;
+	}
+
+	q.onCombatStarted = @(__original) function()
+	{
+		__original();
+		this.m.WPR_IsOffhandFreeAvailable = true;
+	}
+
+	q.onCombatFinished = @(__original) function()
+	{
+		__original();
+		this.m.WPR_IsOffhandFreeAvailable = true;
+	}
 
 	q.onAfterUpdate = @(__original) function( _properties )
 	{
 		__original(_properties);
 
-		if (this.m.IsOffhandSpent) return;
-		if (!this.WPR_isOffhandBonusEnabled()) return;
+		if (!this.m.WPR_IsOffhandFreeAvailable) return;
 
-		local offhand = this.getContainer().getActor().getOffhandItem();
-		if (offhand != null && offhand.getWeight() < this.m.WeightThreshold)
+		local actor = this.getContainer().getActor();
+		local mainhand = actor.getMainhandItem();
+		if (mainhand == null || actor.isDisarmed() || !mainhand.isWeaponType(::Const.Items.WeaponType.Dagger)) return;
+
+		local offhand = actor.getOffhandItem();
+		if (offhand == null || offhand.getStaminaModifier() * -1 >= this.m.WPR_OffhandFreeThreshold) return;
+
+		foreach (skill in offhand.getSkills())
 		{
-			foreach (skill in offhand.getSkills())
+			if (skill.isActive())
 			{
 				skill.m.ActionPointCost = 0;
 			}
 		}
 	}
 
-	q.onBeforeAnySkillExecuted = @(__original) function( _skill, _targetTile, _targetEntity, _forFree )
+	q.onAnySkillExecuted = @(__original) function( _skill, _targetTile, _targetEntity, _forFree )
 	{
 		__original(_skill, _targetTile, _targetEntity, _forFree);
-		this.m.LastExecutedSkillForFree = _forFree;
-	}
 
-	q.onReallyBeforeSkillExecuted = @(__original) function( _skill, _targetTile )
-	{
-		__original(_skill, _targetTile);
+		if (!this.m.WPR_IsOffhandFreeAvailable || _skill == null) return;
 
-		if (this.m.IsOffhandSpent) return;
-		if (this.m.LastExecutedSkillForFree) return;
-		if (!this.WPR_isOffhandBonusEnabled()) return;
-
-		if (!::MSU.isNull(_skill.getItem()) && ::MSU.isEqual(_skill.getItem(), this.getContainer().getActor().getOffhandItem()))
-		{
-			this.m.IsOffhandSpent = true;
-		}
-	}
-
-	q.onTurnStart = @(__original) function()
-	{
-		__original();
-		this.m.IsOffhandSpent = false;
-	}
-
-	q.onCombatFinished = @(__original) function()
-	{
-		__original();
-		this.m.IsOffhandSpent = true;
-	}
-
-	q.WPR_isOffhandBonusEnabled <- function()
-	{
 		local actor = this.getContainer().getActor();
-		if (!actor.isActiveEntity()) return false;
-		if (actor.isDisarmed()) return false;
+		local mainhand = actor.getMainhandItem();
+		if (mainhand == null || actor.isDisarmed() || !mainhand.isWeaponType(::Const.Items.WeaponType.Dagger)) return;
 
-		local weapon = actor.getMainhandItem();
-		if (weapon == null || !weapon.isWeaponType(::Const.Items.WeaponType.Dagger))
+		local offhand = actor.getOffhandItem();
+		if (offhand != null && _skill.getItem() == offhand && offhand.getStaminaModifier() * -1 < this.m.WPR_OffhandFreeThreshold)
 		{
-			return false;
+			this.m.WPR_IsOffhandFreeAvailable = false;
 		}
+	}
+});
 
-		return true;
+::WeaponPerkRework.HooksMod.hook("scripts/skills/perks/perk_rf_swift_stabs", function(q)
+{
+	q.m.WPR_FatigueCostMult <- 0.8;
+
+	q.create = @(__original) function()
+	{
+		__original();
+		this.m.Order = ::Const.SkillOrder.Any;
+	}
+
+	q.onAfterUpdate = @(__original) function( _properties )
+	{
+		__original(_properties);
+
+		foreach (skill in this.getContainer().getAllSkillsOfType(::Const.SkillType.Active))
+		{
+			if (skill.getID() == "actives.stab")
+			{
+				skill.m.FatigueCostMult *= this.m.WPR_FatigueCostMult;
+			}
+		}
 	}
 });

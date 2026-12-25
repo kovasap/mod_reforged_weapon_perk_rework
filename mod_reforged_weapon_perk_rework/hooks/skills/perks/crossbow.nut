@@ -1,98 +1,122 @@
 // =========================================================================================
 // Crossbow & Firearms Perks Rework (pg.rf_crossbow)
 // =========================================================================================
-//   - Perk 1 (T2): Ready to go (perk.rf_steady_brace) — Readiness, Loading & Handling
-//       * Crossbows and Firearms start battle loaded, including in bag (from Ready to go)
-//       * Reload with Handgonnes costs -1 AP (from Crossbow Mastery)
-//       * Gain +1 Vision if wearing a Helmet with a vision penalty (from Crossbow Mastery)
-//   - Perk 2 (T5): Iron Sights (perk.rf_iron_sights) — Aiming & Precision
-//       * +1% chance to hit the head per 3 Initiative (from Iron Sights)
-//       * Unlock Take Aim (from Crossbow Mastery)
+//   - Ready to go (perk.rf_steady_brace, T2):
+//       * -20% Fatigue cost for Reload (Crossbows & Handgonnes)
+//       * Crossbows and Firearms start each battle loaded (including in bag) (Hardened)
+//       * Reload with Handgonnes costs -1 AP
+//   - Iron Sights (perk.rf_iron_sights, T5):
+//       * -20% Fatigue cost for Take Aim, Shoot Bolt, Shoot Heavy Bolt, Fire Handgonne, Ignite
+//       * Unlock Take Aim
+//       * Gain +1% chance to hit the head for every 3 Initiative you have (Hardened)
+//       * Gain +1 Vision if you wear a Helmet with a vision penalty
 // =========================================================================================
 
 ::WeaponPerkRework.HooksMod.hook("scripts/skills/perks/perk_rf_steady_brace", function(q)
 {
-	q.m.RequiredWeaponType <- ::Const.Items.WeaponType.Crossbow | ::Const.Items.WeaponType.Firearm;
-	q.m.FirearmReloadAPModifier <- -1;
+	q.m.WPR_FatigueCostMult <- 0.8;
 
-	q.onUpdate = @(__original) function( _properties )
+	q.create = @(__original) function()
 	{
-		__original(_properties);
-		if (this.WPR_isEnabled())
-		{
-			local helmet = this.getContainer().getActor().getHeadItem();
-			if (helmet != null && helmet.m.Vision < 0)
-			{
-				_properties.Vision += 1;
-			}
-		}
+		__original();
+		this.m.Order = ::Const.SkillOrder.Any;
 	}
 
 	q.onAfterUpdate = @(__original) function( _properties )
 	{
 		__original(_properties);
-		if (!this.WPR_isEnabled()) return;
 
-		if (this.m.FirearmReloadAPModifier != 0)
+		foreach (skill in this.getContainer().getAllSkillsOfType(::Const.SkillType.Active))
 		{
-			foreach (skill in this.getContainer().m.Skills)
+			local id = skill.getID();
+			if (id == "actives.reload_bolt" || id == "actives.reload_handgonne")
 			{
-				if (skill.getID() == "actives.reload_handgonne")
+				skill.m.FatigueCostMult *= this.m.WPR_FatigueCostMult;
+				if (id == "actives.reload_handgonne")
 				{
-					skill.m.ActionPointCost += this.m.FirearmReloadAPModifier;
-					break;
+					skill.m.ActionPointCost = ::Math.max(0, skill.m.ActionPointCost - 1);
 				}
 			}
 		}
-	}
-
-	q.onEquip = @(__original) function( _item )
-	{
-		__original(_item);
-		if (::Tactical.isActive() && ::Time.getRound() > 0)
-		{
-			this.getContainer().getActor().updateVisibilityForFaction();
-		}
-	}
-
-	q.WPR_isEnabled <- function()
-	{
-		local weapon = this.getContainer().getActor().getMainhandItem();
-		if (::MSU.isNull(weapon)) return false;
-		if (!weapon.isItemType(::Const.Items.ItemType.Weapon)) return false;
-		return weapon.isWeaponType(this.m.RequiredWeaponType);
 	}
 });
 
 ::WeaponPerkRework.HooksMod.hook("scripts/skills/perks/perk_rf_iron_sights", function(q)
 {
+	q.m.WPR_FatigueCostMult <- 0.8;
+
+	q.create = @(__original) function()
+	{
+		__original();
+		this.m.Order = ::Const.SkillOrder.Any;
+	}
+
 	q.onAdded = @(__original) function()
 	{
 		__original();
-		local weapon = this.getContainer().getActor().getMainhandItem();
-		if (weapon != null) this.onEquip(weapon);
+		local equippedItem = this.getContainer().getActor().getMainhandItem();
+		if (equippedItem != null) this.onEquip(equippedItem);
+	}
+
+	q.onEquip = @(__original) function( _item )
+	{
+		__original(_item);
+
+		if (!_item.isItemType(::Const.Items.ItemType.Weapon)) return;
+		if (!_item.isWeaponType(::Const.Items.WeaponType.Crossbow) && !_item.isWeaponType(::Const.Items.WeaponType.Firearm)) return;
+
+		if (!this.getContainer().hasSkill("actives.rf_take_aim"))
+		{
+			_item.addSkill(::new("scripts/skills/actives/rf_take_aim_skill"));
+		}
 	}
 
 	q.onRemoved = @(__original) function()
 	{
 		__original();
 		if (!this.m.IsSerialized) return;
+
 		local actor = this.getContainer().getActor();
 		local equippedItem = actor.getMainhandItem();
-		if (equippedItem != null)
+		if (equippedItem != null && equippedItem.isItemType(::Const.Items.ItemType.Weapon) && (equippedItem.isWeaponType(::Const.Items.WeaponType.Crossbow) || equippedItem.isWeaponType(::Const.Items.WeaponType.Firearm)))
 		{
 			actor.getItems().unequip(equippedItem);
 			actor.getItems().equip(equippedItem);
 		}
 	}
 
-	q.onEquip = @(__original) function( _item )
+	q.onUpdate = @(__original) function( _properties )
 	{
-		__original(_item);
-		if (!_item.isItemType(::Const.Items.ItemType.Weapon)) return;
-		if (_item.isWeaponType(::Const.Items.WeaponType.Crossbow) || _item.isWeaponType(::Const.Items.WeaponType.Firearm))
+		__original(_properties);
+
+		local actor = this.getContainer().getActor();
+		local weapon = actor.getMainhandItem();
+		if (weapon == null || actor.isDisarmed()) return;
+		if (!weapon.isWeaponType(::Const.Items.WeaponType.Crossbow) && !weapon.isWeaponType(::Const.Items.WeaponType.Firearm)) return;
+
+		local headItem = actor.getHeadItem();
+		if (headItem != null && headItem.getVision() < 0)
 		{
-			_item.addSkill(::new("scripts/skills/actives/rf_take_aim_skill"));
+			_properties.Vision += 1;
+		}
+	}
+
+	q.onAfterUpdate = @(__original) function( _properties )
+	{
+		__original(_properties);
+
+		foreach (skill in this.getContainer().getAllSkillsOfType(::Const.SkillType.Active))
+		{
+			switch (skill.getID())
+			{
+				case "actives.rf_take_aim":
+				case "actives.shoot_bolt":
+				case "actives.shoot_stake":
+				case "actives.fire_handgonne":
+				case "actives.ignite_firelance":
+					skill.m.FatigueCostMult *= this.m.WPR_FatigueCostMult;
+					break;
+			}
 		}
 	}
 });

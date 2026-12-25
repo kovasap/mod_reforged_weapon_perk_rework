@@ -2,12 +2,13 @@
 // Weapon Mastery Ambitions Compatibility
 // =========================================================================================
 // Updates weapon_mastery_ambition, hammer_mastery_ambition, and ranged_mastery_ambition so
-// they work cleanly without perk.mastery.* in player perk trees.
+// they work cleanly with the ability-based weapon perk groups (counting unique perk IDs so
+// shared cross-weapon perks are not double-counted).
 // =========================================================================================
 
 local function countUnlockedWeaponPerks( _bro )
 {
-	local count = 0;
+	local counted = {};
 	local skills = _bro.getSkills();
 	foreach (pgID in ::DynamicPerks.PerkGroupCategories.findById("pgc.rf_weapon").getGroups())
 	{
@@ -18,15 +19,16 @@ local function countUnlockedWeaponPerks( _bro )
 		{
 			foreach (perkID in row)
 			{
+				if (perkID in counted) continue;
 				local skill = skills.getSkillByID(perkID);
 				if (skill != null && skill.isSerialized())
 				{
-					count++;
+					counted[perkID] <- true;
 				}
 			}
 		}
 	}
-	return count;
+	return counted.len();
 }
 
 local function hasPerkInGroup( _bro, _pgID )
@@ -49,20 +51,13 @@ local function hasPerkInGroup( _bro, _pgID )
 	return false;
 }
 
-local function hasWeaponMasteryForAmbition( _bro )
-{
-	local wprMastery = _bro.getSkills().getSkillByID("perk.wpr_weapon_mastery");
-	if (wprMastery != null && wprMastery.isSerialized()) return true;
-	return countUnlockedWeaponPerks(_bro) >= 2;
-}
-
 ::WeaponPerkRework.HooksMod.hook("scripts/ambitions/ambitions/weapon_mastery_ambition", function(q)
 {
 	q.create = @(__original) function()
 	{
 		__original();
-		this.m.UIText = "Have men with Weapon Mastery or at least 2 weapon perks each";
-		this.m.TooltipText = "Have 5 of your men with Weapon Mastery or at least 2 weapon perks each, no matter which ones.";
+		this.m.UIText = "Have men with at least 2 weapon perks each";
+		this.m.TooltipText = "Have 5 of your men with at least 2 weapon perks each, no matter which ones.";
 	}
 
 	q.getBrosWithMastery = @() function()
@@ -70,7 +65,7 @@ local function hasWeaponMasteryForAmbition( _bro )
 		local count = 0;
 		foreach (bro in ::World.getPlayerRoster().getAll())
 		{
-			if (hasWeaponMasteryForAmbition(bro))
+			if (countUnlockedWeaponPerks(bro) >= 2)
 			{
 				count++;
 			}
@@ -98,7 +93,7 @@ local function hasWeaponMasteryForAmbition( _bro )
 
 		foreach (bro in brothers)
 		{
-			if (hasWeaponMasteryForAmbition(bro))
+			if (countUnlockedWeaponPerks(bro) >= 2)
 			{
 				candidates.push(bro);
 			}

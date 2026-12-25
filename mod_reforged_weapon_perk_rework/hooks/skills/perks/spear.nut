@@ -1,16 +1,24 @@
 // =========================================================================================
 // Spear Perks Rework (pg.rf_spear)
 // =========================================================================================
-//   - Perk 1 (T2): Through the Gaps (perk.rf_through_the_gaps) — Precision & Reach Accuracy
-//       * Spear attacks always target the body part with the lowest armor (no head crit dmg)
-//       * Reach Advantage grants an additional +15% Melee Skill (from Spear Mastery)
-//   - Perk 2 (T5): Spear Flurry (perk.rf_king_of_all_weapons) — Endurance & Spearwall
-//       * Spear Attacks cost no Fatigue (from Spear Flurry)
-//       * Spearwall usable while engaged and no longer disabled when overcome (from Mastery)
+//   - Stand Your Ground (perk.wpr_stand_your_ground, T1): in scripts/skills/perks/
+//   - Through the Gaps (perk.rf_through_the_gaps, T5):
+//       * -75% Fatigue cost for Thrust and Prong
+//       * Attacks against armored targets always target the body part with the lowest armor
+//         (no headshot Critical Damage) (Hardened)
+//       * Reach Advantage grants an additional +15% Melee Skill
 // =========================================================================================
 
 ::WeaponPerkRework.HooksMod.hook("scripts/skills/perks/perk_rf_through_the_gaps", function(q)
 {
+	q.m.WPR_FatigueCostMult <- 0.25;
+
+	q.create = @(__original) function()
+	{
+		__original();
+		this.m.Order = ::Const.SkillOrder.Any;
+	}
+
 	q.onUpdate = @(__original) function( _properties )
 	{
 		__original(_properties);
@@ -23,23 +31,18 @@
 
 		_properties.ReachAdvantageMult += (::Reforged.Reach.ReachAdvantageMult - 1.0);
 	}
-});
 
-::WeaponPerkRework.HooksMod.hook("scripts/skills/perks/perk_rf_king_of_all_weapons", function(q)
-{
-	q.onUpdate = @(__original) function( _properties )
+	q.onAfterUpdate = @(__original) function( _properties )
 	{
 		__original(_properties);
-		// In Hardened, IsSpecializedInSpears solely upgrades Spearwall (usable in melee &
-		// stays active when enemies overcome it).
-		_properties.IsSpecializedInSpears = true;
 
-		// Because perk_rf_king_of_all_weapons runs at SkillOrder.VeryLast, also set
-		// IsAttackingOnZoneOfControlAlways directly if Spearwall is already active so it
-		// takes effect on the very first update tick.
-		if (this.getContainer().hasSkill("effects.spearwall"))
+		foreach (skill in this.getContainer().getAllSkillsOfType(::Const.SkillType.Active))
 		{
-			_properties.IsAttackingOnZoneOfControlAlways = true;
+			local id = skill.getID();
+			if (id == "actives.thrust" || id == "actives.prong")
+			{
+				skill.m.FatigueCostMult *= this.m.WPR_FatigueCostMult;
+			}
 		}
 	}
 });

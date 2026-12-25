@@ -1,68 +1,64 @@
 // =========================================================================================
 // Cleaver Perks Rework (pg.rf_cleaver)
 // =========================================================================================
-//   - Perk 1 (T2): Mauler (perk.rf_mauler) — Finishing Off Weakened Enemies
+//   - Finisher (perk.rf_mauler, T2):
+//       * -20% Fatigue cost for Decapitate
 //       * Once per round during your turn, moving next to an injured enemy recovers 3 AP
-//       * Deal +50% Critical Damage hitting an Unarmed character in the Body (from Mastery)
-//   - Perk 2 (T6): Sanguinary (perk.rf_sanguinary) — Bleeding & Disarming
+//   - Sanguinary (perk.rf_sanguinary, T6):
+//       * -20% Fatigue cost for Cleave, Heavy Cleave, Great Cleave, Voulge Cleave, and Whip
 //       * Non-AoE Cleaver attacks that inflict Bleeding inflict 5 additional stacks
-//       * Disarm gains +10% Hitchance (from Cleaver Mastery)
 // =========================================================================================
 
 ::WeaponPerkRework.HooksMod.hook("scripts/skills/perks/perk_rf_mauler", function(q)
 {
-	q.m.CriticalDamagePct <- 0.5;
+	q.m.WPR_FatigueCostMult <- 0.8;
 
-	q.onAnySkillUsed = @(__original) function( _skill, _targetEntity, _properties )
+	q.create = @(__original) function()
 	{
-		__original(_skill, _targetEntity, _properties);
+		__original();
+		this.m.Order = ::Const.SkillOrder.Any;
+	}
 
-		if (this.WPR_isCleaverSkillValid(_skill) && this.WPR_isUnarmedTargetValid(_targetEntity))
+	q.onAfterUpdate = @(__original) function( _properties )
+	{
+		__original(_properties);
+
+		foreach (skill in this.getContainer().getAllSkillsOfType(::Const.SkillType.Active))
 		{
-			_properties.DamageAgainstMult[::Const.BodyPart.Body] += this.m.CriticalDamagePct;
+			if (skill.getID() == "actives.decapitate")
+			{
+				skill.m.FatigueCostMult *= this.m.WPR_FatigueCostMult;
+			}
 		}
-	}
-
-	q.onGetHitFactors = @(__original) function( _skill, _targetTile, _tooltip )
-	{
-		__original(_skill, _targetTile, _tooltip);
-
-		if (!_targetTile.IsOccupiedByActor) return;
-
-		if (this.WPR_isCleaverSkillValid(_skill) && this.WPR_isUnarmedTargetValid(_targetTile.getEntity()))
-		{
-			_tooltip.push({
-				icon = this.getIconColored(),
-				text = this.getName(),
-			});
-		}
-	}
-
-	q.WPR_isCleaverSkillValid <- function( _skill )
-	{
-		if (_skill == null || !_skill.isActive()) return false;
-
-		local skillItem = _skill.getItem();
-		if (::MSU.isNull(skillItem)) return false;
-		if (!skillItem.isItemType(::Const.Items.ItemType.Weapon)) return false;
-		if (!skillItem.isWeaponType(::Const.Items.WeaponType.Cleaver)) return false;
-
-		return true;
-	}
-
-	q.WPR_isUnarmedTargetValid <- function( _target )
-	{
-		if (::MSU.isNull(_target)) return false;
-		return _target.HD_isUnarmed();
 	}
 });
 
 ::WeaponPerkRework.HooksMod.hook("scripts/skills/perks/perk_rf_sanguinary", function(q)
 {
-	q.onUpdate = @(__original) function( _properties )
+	q.m.WPR_FatigueCostMult <- 0.8;
+
+	q.create = @(__original) function()
+	{
+		__original();
+		this.m.Order = ::Const.SkillOrder.Any;
+	}
+
+	q.onAfterUpdate = @(__original) function( _properties )
 	{
 		__original(_properties);
-		// In Hardened, IsSpecializedInCleavers solely grants Disarm +10% Hitchance
-		_properties.IsSpecializedInCleavers = true;
+
+		foreach (skill in this.getContainer().getAllSkillsOfType(::Const.SkillType.Active))
+		{
+			switch (skill.getID())
+			{
+				case "actives.cleave":
+				case "actives.rf_heavy_cleave":
+				case "actives.rf_great_cleave":
+				case "actives.rf_voulge_cleave":
+				case "actives.whip":
+					skill.m.FatigueCostMult *= this.m.WPR_FatigueCostMult;
+					break;
+			}
+		}
 	}
 });

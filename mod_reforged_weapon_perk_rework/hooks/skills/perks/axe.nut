@@ -1,81 +1,107 @@
 // =========================================================================================
-// Axe Perks Rework (pg.rf_axe)
+// Axe & Shield Breaker Perks Rework
 // =========================================================================================
-//   - Perk 1 (T2): Dismantle (perk.rf_dismantle) — Shields & Disarming
-//       * +100% Shield Damage (from Dismantle)
-//       * Split Shield applies Dazed for 1 turn (from Axe Mastery)
-//       * Unlock Bearded Blade (from Axe Mastery)
-//   - Perk 2 (T6): Dismemberment (perk.rf_dismemberment) — Armor Damage & Carnage
-//       * +20% Armor Damage (moved from Dismantle)
-//       * Lowest injury upgraded to highest threshold (from Dismemberment)
-//       * +20% chance to hit the body part with the most temporary injuries (from Dismemberment)
+//   - Shield Breaker (perk.rf_dismantle, Shared: Axe/Hammer/Mace/Cleaver/Sword/Throwable, T2):
+//       * -20% Fatigue cost for Split Shield and Throw Spear
+//       * Deal +100% (2x) Shield Damage with Split Shield and Throw Spear
+//       * Split Shield applies Dazed for 1 turn
+//   - Dismemberment (perk.rf_dismemberment, Axe, T6):
+//       * -20% Fatigue cost for Chop, Split Man, and Hew
+//       * Upgrade inflicted injury from lowest threshold to highest threshold (Hardened)
+//       * +20% chance to hit the body part with the most temporary injuries (Hardened)
 // =========================================================================================
 
 ::WeaponPerkRework.HooksMod.hook("scripts/skills/perks/perk_rf_dismantle", function(q)
 {
-	// Armor damage bonus moved to Dismemberment
 	q.m.ArmorDamagePct = 0.0;
+	q.m.ShieldDamageMult = 2.0;
+	q.m.WPR_FatigueCostMult <- 0.8;
 
-	q.onAdded = @(__original) function()
+	q.create = @(__original) function()
 	{
 		__original();
-		local weapon = this.getContainer().getActor().getMainhandItem();
-		if (weapon != null) this.onEquip(weapon);
+		this.m.Order = ::Const.SkillOrder.Any;
 	}
 
-	q.onRemoved = @(__original) function()
+	q.WPR_isShieldBreakSkill <- function( _skill )
 	{
-		__original();
-		if (!this.m.IsSerialized) return;
-		local actor = this.getContainer().getActor();
-		local equippedItem = actor.getMainhandItem();
-		if (equippedItem != null)
-		{
-			actor.getItems().unequip(equippedItem);
-			actor.getItems().equip(equippedItem);
-		}
+		if (_skill == null || !_skill.isActive()) return false;
+		local id = _skill.getID();
+		return id == "actives.split_shield" || id == "actives.throw_spear";
 	}
 
-	q.onEquip = @(__original) function( _item )
+	q.onAfterUpdate = @(__original) function( _properties )
 	{
-		__original(_item);
-		if (_item.isItemType(::Const.Items.ItemType.Weapon) && _item.isWeaponType(::Const.Items.WeaponType.Axe))
+		__original(_properties);
+
+		foreach (skill in this.getContainer().getAllSkillsOfType(::Const.SkillType.Active))
 		{
-			_item.addSkill(::Reforged.new("scripts/skills/actives/hd_bearded_blade_skill", function(o)
+			if (this.WPR_isShieldBreakSkill(skill))
 			{
-				o.m.MaxRange = _item.getRangeMax();
-			}));
+				skill.m.FatigueCostMult *= this.m.WPR_FatigueCostMult;
+			}
 		}
+	}
+
+	// Overwrite Hardened's onAnySkillUsed so we only grant 2x Shield Damage (no +40% Armor Damage)
+	// and apply it cleanly to Split Shield (any weapon) and Throw Spear (without double-stacking Toolbox).
+	q.onAnySkillUsed = @() function( _skill, _targetEntity, _properties )
+	{
+		if (!this.WPR_isShieldBreakSkill(_skill)) return;
+
+		if (_skill.getID() == "actives.throw_spear" && this.getContainer().hasSkill("perk.rf_hybridization"))
+		{
+			return;
+		}
+
+		_properties.ShieldDamageMult *= this.m.ShieldDamageMult;
 	}
 
 	q.onAnySkillExecuted = @(__original) function( _skill, _targetTile, _targetEntity, _forFree )
 	{
 		__original(_skill, _targetTile, _targetEntity, _forFree);
-		if (_skill.getID() == "actives.split_shield" && !::MSU.isNull(_targetEntity) && !_targetEntity.getCurrentProperties().IsImmuneToDaze && !_targetEntity.getSkills().hasSkill("effects.dazed"))
+
+		if (_skill == null || _skill.getID() != "actives.split_shield") return;
+		if (_targetTile == null || !_targetTile.IsOccupiedByActor) return;
+
+		local target = _targetTile.getEntity();
+		if (::MSU.isNull(target) || !target.isAlive() || target.isDying()) return;
+		if (target.getCurrentProperties().IsImmuneToDaze) return;
+
+		local effect = ::new("scripts/skills/effects/dazed_effect");
+		target.getSkills().add(effect);
+		effect.setTurns(1);
+
+		local actor = this.getContainer().getActor();
+		if (!actor.isHiddenToPlayer() && target.getTile().IsVisibleForPlayer)
 		{
-			local effect = ::new("scripts/skills/effects/dazed_effect");
-			_targetEntity.getSkills().add(effect);
-			effect.setTurns(1);
-			local actor = this.getContainer().getActor();
-			if (!actor.isHiddenToPlayer() && _targetEntity.getTile().IsVisibleForPlayer)
-			{
-				::Tactical.EventLog.log(::Const.UI.getColorizedEntityName(actor) + " struck " + ::Const.UI.getColorizedEntityName(_targetEntity) + "\'s shield, leaving them dazed");
-			}
+			::Tactical.EventLog.log(::Const.UI.getColorizedEntityName(actor) + " dazes " + ::Const.UI.getColorizedEntityName(target) + " for 1 turn");
 		}
 	}
 });
 
 ::WeaponPerkRework.HooksMod.hook("scripts/skills/perks/perk_rf_dismemberment", function(q)
 {
-	q.m.ArmorDamagePct <- 0.20;
+	q.m.WPR_FatigueCostMult <- 0.8;
 
-	q.onAnySkillUsed = @(__original) function( _skill, _targetEntity, _properties )
+	q.create = @(__original) function()
 	{
-		__original(_skill, _targetEntity, _properties);
+		__original();
+		this.m.Order = ::Const.SkillOrder.Any;
+	}
 
-		if (this.isSkillValid(_skill))
+	q.onAfterUpdate = @(__original) function( _properties )
+	{
+		__original(_properties);
+
+		foreach (skill in this.getContainer().getAllSkillsOfType(::Const.SkillType.Active))
 		{
-			_properties.DamageArmorMult += this.m.ArmorDamagePct;
+			// Note: Poleaxe's Hew (rf_hew_skill) shares m.ID == "actives.chop"
+			local id = skill.getID();
+			if (id == "actives.chop" || id == "actives.split_man")
+			{
+				skill.m.FatigueCostMult *= this.m.WPR_FatigueCostMult;
+			}
 		}
 	}
 });
