@@ -49,13 +49,20 @@ local function hasPerkInGroup( _bro, _pgID )
 	return false;
 }
 
+local function hasWeaponMasteryForAmbition( _bro )
+{
+	local wprMastery = _bro.getSkills().getSkillByID("perk.wpr_weapon_mastery");
+	if (wprMastery != null && wprMastery.isSerialized()) return true;
+	return countUnlockedWeaponPerks(_bro) >= 2;
+}
+
 ::WeaponPerkRework.HooksMod.hook("scripts/ambitions/ambitions/weapon_mastery_ambition", function(q)
 {
 	q.create = @(__original) function()
 	{
 		__original();
-		this.m.UIText = "Have men with at least 2 weapon perks each";
-		this.m.TooltipText = "Have 5 of your men with at least 2 weapon perks each, no matter which ones.";
+		this.m.UIText = "Have men with Weapon Mastery or at least 2 weapon perks each";
+		this.m.TooltipText = "Have 5 of your men with Weapon Mastery or at least 2 weapon perks each, no matter which ones.";
 	}
 
 	q.getBrosWithMastery = @() function()
@@ -63,7 +70,7 @@ local function hasPerkInGroup( _bro, _pgID )
 		local count = 0;
 		foreach (bro in ::World.getPlayerRoster().getAll())
 		{
-			if (countUnlockedWeaponPerks(bro) >= 2)
+			if (hasWeaponMasteryForAmbition(bro))
 			{
 				count++;
 			}
@@ -91,7 +98,7 @@ local function hasPerkInGroup( _bro, _pgID )
 
 		foreach (bro in brothers)
 		{
-			if (countUnlockedWeaponPerks(bro) >= 2)
+			if (hasWeaponMasteryForAmbition(bro))
 			{
 				candidates.push(bro);
 			}

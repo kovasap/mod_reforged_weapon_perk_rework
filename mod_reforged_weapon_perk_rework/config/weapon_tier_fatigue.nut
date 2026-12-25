@@ -11,8 +11,8 @@
 // =========================================================================================
 
 ::WeaponPerkRework.Config <- {
-	// Master toggle: set to false to turn off progressive weapon-tier fatigue reduction
-	EnableWeaponTierFatigueReduction = true,
+	// Master toggle: set to true to turn on progressive weapon-tier fatigue reduction
+	EnableWeaponTierFatigueReduction = false,
 
 	// Fatigue cost multiplier applied to weapon skills by weapon tier (tier >= 3 uses Tier3)
 	WeaponTierFatigueMult = {

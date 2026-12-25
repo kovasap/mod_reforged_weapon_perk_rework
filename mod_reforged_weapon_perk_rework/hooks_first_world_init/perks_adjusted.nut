@@ -431,6 +431,23 @@ local adjustedDescriptions = [
 	},
 
 	// =========================================================================
+	// UNIVERSAL WEAPON MASTERY (new Tier 4 General perk)
+	// =========================================================================
+	{
+		ID = "perk.wpr_weapon_mastery",
+		Key = "WPR_WeaponMastery",
+		Description = ::UPD.getDescription({
+			Fluff = "Wield any weapon with practiced economy of motion.",
+			Effects = [{
+				Type = ::UPD.EffectType.Passive,
+				Description = [
+					"Weapon Skills cost " + ::MSU.Text.colorPositive("20%") + " less [Fatigue|Concept.Fatigue]",
+				],
+			}],
+		}),
+	},
+
+	// =========================================================================
 	// WEAPON MASTER (updated unlock requirement: 2 weapon perks)
 	// =========================================================================
 	{

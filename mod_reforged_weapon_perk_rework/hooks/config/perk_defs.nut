@@ -1,10 +1,24 @@
 // =========================================================================================
 // Perk Definitions Updates
 // =========================================================================================
-// With 2 perks per weapon category instead of 3, Weapon Master requires 2 unlocked weapon
-// perks instead of 3 (equivalent to completing one weapon's perks, or taking 1 perk each
-// from two weapons).
+// 1. Adds the universal Tier 4 "Weapon Mastery" perk (perk.wpr_weapon_mastery), reducing
+//    Fatigue costs for all weapon skills by 20%.
+// 2. Updates Weapon Master's prerequisite from 3 unlocked weapon perks to 2.
 // =========================================================================================
+
+::Const.Strings.PerkName.WPR_WeaponMastery <- "Weapon Mastery";
+::Const.Strings.PerkDescription.WPR_WeaponMastery <- "Weapon Skills cost 20% less Fatigue.";
+
+::DynamicPerks.Perks.addPerks([
+	{
+		ID = "perk.wpr_weapon_mastery",
+		Script = "scripts/skills/perks/perk_wpr_weapon_mastery",
+		Name = ::Const.Strings.PerkName.WPR_WeaponMastery,
+		Tooltip = ::Const.Strings.PerkDescription.WPR_WeaponMastery,
+		Icon = "ui/perks/perk_24.png",
+		IconDisabled = "ui/perks/perk_24_sw.png",
+	}
+]);
 
 ::Const.Perks.findById("perk.rf_weapon_master").verifyPrerequisites = function( _player, _tooltip )
 {

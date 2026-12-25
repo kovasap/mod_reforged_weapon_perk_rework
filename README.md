@@ -31,17 +31,15 @@ different perks based on their category.
 Effects that don't neatly fit are either added to the weapon by default, or
 removed from the game.
 
-Notably, the 20% fatigue cost reduction from mastery is removed from the game.
-I think it's better for players to get their fatigue cost reduction from other
-perks - adding more perks that do this would be a good solution if this change
-is too oppressive.
+Notably, the 20% fatigue cost reduction has been removed from individual weapon
+perks and moved onto a single universal Tier 4 **Weapon Mastery** perk available
+to all characters, so getting stamina efficiency no longer locks a brother into
+one weapon category.
 
 ### Baseline Weapon & System Adjustments
 
-- **Weapon-Tier Fatigue Cost Reduction**: The 20% fatigue reduction from weapon masteries is removed from perks and instead scales progressively with weapon tier (toggleable via `::WeaponPerkRework.Config.EnableWeaponTierFatigueReduction` in `mod_reforged_weapon_perk_rework/config/weapon_tier_fatigue.nut`):
-  - **Tier 1 weapons**: `0%` Fatigue cost reduction
-  - **Tier 2 weapons**: `10%` Fatigue cost reduction
-  - **Tier 3+ weapons** (including Named & Legendary): `20%` Fatigue cost reduction
+- **Universal Weapon Mastery (Tier 4, General)**: Added a new Tier 4 perk in the General perk group (`pg.rf_always_1`, alongside `Student`) available to every brother that reduces Fatigue costs for **all** weapon skills by `20%`.
+- **Optional Weapon-Tier Fatigue Scaling (Off by default)**: Progressive tier-based fatigue reduction (`T1: 0%`, `T2: 10%`, `T3+: 20%`) is also implemented and can be toggled on via `::WeaponPerkRework.Config.EnableWeaponTierFatigueReduction` in `mod_reforged_weapon_perk_rework/config/weapon_tier_fatigue.nut`.
 - **Axe — Round Swing**: `+5%` Hitchance (`-10%` instead of `-15%`) is now baseline on the skill.
 - **Flail — Lash & Hail**: Ignore shield defense bonuses (but not `Shieldwall`) by default.
 - **Flail — Pound**: `50%` chance to apply `Stunned` on head hits is now baseline on the skill.
@@ -56,6 +54,7 @@ is too oppressive.
 
 | Weapon | Icon | Perk | Tier | Effects |
 | --- | :---: | --- | :---: | --- |
+| **General (All)** | <img src="docs/perks/general_weapon_mastery.png" width="40" alt="Weapon Mastery"> | **Weapon Mastery** | 4 | • Weapon Skills cost `20%` less Fatigue (applies to all weapons). |
 | **Axe** | <img src="docs/perks/axe_dismantle.png" width="40" alt="Dismantle"> | **Dismantle** | 2 | • Deal `+100%` Shield Damage.<br>• `Split Shield` applies `Dazed` for 1 turn.<br>• Unlock `Bearded Blade` (disarm). |
 | **Axe** | <img src="docs/perks/axe_dismemberment.png" width="40" alt="Dismemberment"> | **Dismemberment** | 6 | • Deal `+20%` Armor Damage.<br>• When inflicting an injury, upgrade from the lowest threshold to an injury with the highest threshold.<br>• `+20%` chance to hit the body part with the most temporary injuries. |
 | **Bow** | <img src="docs/perks/bow_target_practice.png" width="40" alt="Target Practice"> | **Target Practice** | 2 | • Bow ranged attacks have `+1` Range.<br>• Attacks are `50%` less likely to hit Cover. |

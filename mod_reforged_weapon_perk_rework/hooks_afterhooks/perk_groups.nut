@@ -25,6 +25,17 @@ local function setTwoPerkTree( _pgID, _tier1, _perk1, _tier2, _perk2 )
 	pg.addPerk(_perk2, _tier2);
 }
 
+// Add universal Tier 4 "Weapon Mastery" perk to the General group (pg.rf_always_1, alongside Student)
+local pgAlwaysGroup = ::DynamicPerks.PerkGroups.findById("pg.rf_always_1");
+if (pgAlwaysGroup != null)
+{
+	while (pgAlwaysGroup.m.Tree.len() < 7)
+	{
+		pgAlwaysGroup.m.Tree.push([]);
+	}
+	pgAlwaysGroup.addPerk("perk.wpr_weapon_mastery", 4);
+}
+
 // All 12 weapon perk groups in pgc.rf_weapon
 setTwoPerkTree("pg.rf_axe",       2, "perk.rf_dismantle",          6, "perk.rf_dismemberment");
 setTwoPerkTree("pg.rf_bow",       2, "perk.rf_target_practice",    7, "perk.rf_trick_shooter");
