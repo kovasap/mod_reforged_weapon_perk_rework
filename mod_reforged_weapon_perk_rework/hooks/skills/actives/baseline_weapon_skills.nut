@@ -213,16 +213,6 @@ foreach (script in ["scripts/skills/actives/split", "scripts/skills/actives/swin
 
 		return ret;
 	}
-
-	q.onPulledDown = @(__original) function( _entity, _tag )
-	{
-		if (!::MSU.isNull(_tag.Attacker) && _tag.Attacker.getSkills().hasSkill("perk.wpr_control_the_engagement") && _tag.HitInfo.DamageRegular > 0)
-		{
-			_tag.HitInfo.Injuries = ::Const.Injury.BluntBody;
-			_tag.HitInfo.InjuryThresholdMult = 0.0001;
-		}
-		__original(_entity, _tag);
-	}
 });
 
 ::WeaponPerkRework.HooksMod.hook("scripts/skills/actives/repel", function(q)
@@ -246,14 +236,29 @@ foreach (script in ["scripts/skills/actives/split", "scripts/skills/actives/swin
 
 		return ret;
 	}
+});
 
-	q.onKnockedDown = @(__original) function( _entity, _tag )
+// Control the Engagement: fall damage inflicted by Hook or Repel is guaranteed to cause an injury
+::WeaponPerkRework.HooksMod.hook("scripts/entity/tactical/actor", function(q)
+{
+	q.onDamageReceived = @(__original) function( _attacker, _skill, _hitInfo )
 	{
-		if (!::MSU.isNull(_tag.Attacker) && _tag.Attacker.getSkills().hasSkill("perk.wpr_control_the_engagement") && _tag.HitInfo.DamageRegular > 0)
+		if (!::MSU.isNull(_attacker) && _skill != null && _hitInfo != null && _hitInfo.DamageRegular > 0)
 		{
-			_tag.HitInfo.Injuries = ::Const.Injury.BluntBody;
-			_tag.HitInfo.InjuryThresholdMult = 0.0001;
+			local id = _skill.getID();
+			if ((id == "actives.hook" || id == "actives.repel") && _attacker.getSkills().hasSkill("perk.wpr_control_the_engagement"))
+			{
+				_hitInfo.Injuries = ::Const.Injury.BluntBody;
+				_hitInfo.InjuryThresholdMult = 0.0001;
+
+				local oldMinDamage = ::Const.Combat.InjuryMinDamage;
+				::Const.Combat.InjuryMinDamage = 1;
+				local ret = __original(_attacker, _skill, _hitInfo);
+				::Const.Combat.InjuryMinDamage = oldMinDamage;
+				return ret;
+			}
 		}
-		__original(_entity, _tag);
+
+		return __original(_attacker, _skill, _hitInfo);
 	}
 });

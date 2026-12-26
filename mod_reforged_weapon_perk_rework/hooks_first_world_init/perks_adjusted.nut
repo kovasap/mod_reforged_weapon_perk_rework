@@ -132,7 +132,7 @@ local perks = [
 				Type = ::UPD.EffectType.Passive,
 				Description = [
 					"[$ $|Skill+hook] and [$ $|Skill+repel] cost " + ::MSU.Text.colorPositive("20%") + " less [Fatigue|Concept.Fatigue] and gain " + ::MSU.Text.colorPositive("+15%") + " [$ $|Concept.Hitchance]",
-					"Trigger a positive [Morale Check|Concept.Morale] for all friendly characters that [$ $|Skill+hook] or [$ $|Skill+repel] moved an enemy away from",
+					"Trigger a positive [Morale Check|Concept.MoraleCheck] for all friendly characters that [$ $|Skill+hook] or [$ $|Skill+repel] moved an enemy away from",
 					"If [$ $|Skill+hook] or [$ $|Skill+repel] moves an enemy next to a friendly character, that character deals " + ::MSU.Text.colorPositive("+20%") + " more Damage to the moved enemy with their first attack against them on their next [turn|Concept.Turn]",
 					"Making an enemy take fall damage with [$ $|Skill+hook] or [$ $|Skill+repel] is guaranteed to cause an [injury|Concept.InjuryTemporary]",
 				],
@@ -245,7 +245,7 @@ local perks = [
 			Effects = [{
 				Type = ::UPD.EffectType.Passive,
 				Description = [
-					"[$ $|Skill+cleave], [$ $|Skill+rf_heavy_cleave_skill], [$ $|Skill+rf_great_cleave_skill], [$ $|Skill+rf_voulge_cleave_skill], and [$ $|Skill+whip_skill] cost " + ::MSU.Text.colorPositive("20%") + " less [Fatigue|Concept.Fatigue]",
+					"[$ $|Skill+cleave], [$ $|Skill+rf_heavy_cleave_skill], [$ $|Skill+rf_great_cleave_skill], [Voulge Cleave|Skill+rf_voulge_cleave_skill], and [$ $|Skill+whip_skill] cost " + ::MSU.Text.colorPositive("20%") + " less [Fatigue|Concept.Fatigue]",
 					"Non-AoE Cleaver Attacks that inflict [$ $|Skill+bleeding_effect] inflict " + ::MSU.Text.colorPositive("5") + " additional stacks of [$ $|Skill+bleeding_effect]",
 				],
 			}],
@@ -359,8 +359,8 @@ local perks = [
 			Effects = [{
 				Type = ::UPD.EffectType.Passive,
 				Description = [
-					"[$ $|Skill+flail_skill], [$ $|Skill+lash_skill], [$ $|Skill+hail_skill], [$ $|Skill+cascade_skill], [$ $|Skill+pound], Poleflail, and Pole Lash cost " + ::MSU.Text.colorPositive("20%") + " less [Fatigue|Concept.Fatigue]",
-					"[$ $|Skill+lash_skill] and [$ $|Skill+hail_skill] (and Pole Lash) ignore the defense bonus granted by shields, but not [$ $|Skill+shieldwall_effect]",
+					"[$ $|Skill+flail_skill], [$ $|Skill+lash_skill], [$ $|Skill+hail_skill], [$ $|Skill+cascade_skill], [$ $|Skill+pound], [Poleflail|Skill+rf_flail_pole_skill], and [Pole Lash|Skill+rf_lash_pole_skill] cost " + ::MSU.Text.colorPositive("20%") + " less [Fatigue|Concept.Fatigue]",
+					"[$ $|Skill+lash_skill], [$ $|Skill+hail_skill], and [Pole Lash|Skill+rf_lash_pole_skill] ignore the defense bonus granted by shields, but not [$ $|Skill+shieldwall_effect]",
 					"After you use a Flail Skill, gain [$ $|Skill+rf_from_all_sides_effect]",
 				],
 			}],
@@ -408,7 +408,7 @@ local perks = [
 				{
 					Type = ::UPD.EffectType.Passive,
 					Description = [
-						"[$ $|Skill+rf_pummel_skill], [$ $|Skill+hammer], [$ $|Skill+batter_skill], and [$ $|Skill+smite_skill] cost " + ::MSU.Text.colorPositive("20%") + " less [Fatigue|Concept.Fatigue]",
+						"[$ $|Skill+rf_pummel_skill], [$ $|Skill+hammer], [Polehammer Batter|Skill+batter_skill], and [$ $|Skill+smite_skill] cost " + ::MSU.Text.colorPositive("20%") + " less [Fatigue|Concept.Fatigue]",
 						"Whenever you hit a [Staggered|Skill+staggered_effect] character, apply [$ $|Skill+dazed_effect] for " + ::MSU.Text.colorPositive(1) + " [turn|Concept.Turn]",
 					],
 				},
@@ -839,6 +839,7 @@ foreach (entry in perks)
 	local perkDef = ::Const.Perks.findById(entry.ID);
 	if (perkDef == null) continue;
 
-	::Const.Strings.PerkDescription[entry.Key] <- entry.Description;
-	perkDef.Tooltip = entry.Description;
+	local parsed = ::Reforged.Mod.Tooltips.parseString(entry.Description);
+	::Const.Strings.PerkDescription[entry.Key] <- parsed;
+	::UPD.setDescription(entry.ID, entry.Key, parsed);
 }
