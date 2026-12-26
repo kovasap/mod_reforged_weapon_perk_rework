@@ -96,13 +96,7 @@
 			return true;
 		}
 
-		// Fencer discounts Fencing Sword skills
-		if (_item.isItemType(::Const.Items.ItemType.RF_Fencing) && container.hasSkill("perk.rf_fencer"))
-		{
-			return true;
-		}
-
-		// Swordmaster weapon-specific fatigue perks
+		// Swordmaster weapon-specific fatigue perks (note: Hardened sets Fencer FatigueMult = 1.0)
 		if (_item.isWeaponType(::Const.Items.WeaponType.Sword) && (container.hasSkill("perk.rf_swordmaster_blade_dancer") || container.hasSkill("perk.rf_swordmaster_reaper")))
 		{
 			return true;

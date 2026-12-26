@@ -49,6 +49,8 @@
 				case "actives.slash":
 				case "actives.overhead_strike":
 				case "actives.lunge":
+				case "actives.skewer":
+				case "actives.perforate":
 				case "actives.rf_sword_thrust":
 				case "actives.slash_lightning":
 				case "actives.rf_passing_step":
@@ -132,11 +134,12 @@
 		this.m.Order = ::Const.SkillOrder.Any;
 	}
 
-	// Fix Hardened's missing `!` on isActiveEntity() so +10 Melee Skill applies while
-	// it is NOT your turn, matching the perk tooltip.
+	// Fix Hardened 1.27.x's inverted isActiveEntity() check and match Hardened 1.28.0's
+	// isPlacedOnMap() guard so +10 Melee Skill applies in combat while it is NOT your turn.
 	q.onUpdate = @() function( _properties )
 	{
-		if (this.isEnabled() && !this.getContainer().getActor().isActiveEntity())
+		local actor = this.getContainer().getActor();
+		if (actor.isPlacedOnMap() && this.isEnabled() && !actor.isActiveEntity())
 		{
 			_properties.MeleeSkill += this.m.MeleeSkillModifier;
 		}

@@ -558,7 +558,7 @@ local perks = [
 				{
 					Type = ::UPD.EffectType.Passive,
 					Description = [
-						"[$ $|Skill+slash], [$ $|Skill+overhead_strike], [$ $|Skill+lunge_skill], [$ $|Skill+rf_sword_thrust_skill], [$ $|Skill+slash_lightning], and [$ $|Skill+rf_passing_step_skill] cost " + ::MSU.Text.colorPositive("20%") + " less [Fatigue|Concept.Fatigue]",
+						"[$ $|Skill+slash], [$ $|Skill+overhead_strike], [$ $|Skill+lunge_skill], [$ $|Skill+skewer_skill], [$ $|Skill+perforate_skill], [$ $|Skill+rf_sword_thrust_skill], [$ $|Skill+slash_lightning], and [$ $|Skill+rf_passing_step_skill] cost " + ::MSU.Text.colorPositive("20%") + " less [Fatigue|Concept.Fatigue]",
 						"Have " + ::MSU.Text.colorPositive("10%") + " more [$ $|Concept.Initiative] until the start of your next [turn|Concept.Turn] whenever you move a tile during your [turn|Concept.Turn]",
 						"Whenever you attack an enemy whose [turn|Concept.Turn] has already started, lower their [$ $|Concept.Initiative] by a stacking " + ::MSU.Text.colorNegative("15%") + " (up to " + ::MSU.Text.colorNegative("90%") + ") until the start of their next [turn|Concept.Turn]",
 					],
@@ -834,6 +834,7 @@ local perks = [
 	},
 ];
 
+local updatedByID = {};
 foreach (entry in perks)
 {
 	local perkDef = ::Const.Perks.findById(entry.ID);
@@ -842,4 +843,27 @@ foreach (entry in perks)
 	local parsed = ::Reforged.Mod.Tooltips.parseString(entry.Description);
 	::Const.Strings.PerkDescription[entry.Key] <- parsed;
 	::UPD.setDescription(entry.ID, entry.Key, parsed);
+	updatedByID[entry.ID] <- parsed;
+}
+
+// Refresh cached descriptions on any player characters loaded before FirstWorldInit
+// (e.g. first campaign loaded after launching the game, after Hardened refreshes EarlyPlayerCharacters)
+if (("World" in ::getroottable()) && ::World != null && ::World.getPlayerRoster() != null)
+{
+	foreach (bro in ::World.getPlayerRoster().getAll())
+	{
+		if (::MSU.isNull(bro)) continue;
+
+		foreach (skill in bro.getSkills().m.Skills)
+		{
+			if (!skill.isType(::Const.SkillType.Perk)) continue;
+
+			local id = skill.getID();
+			if (id in updatedByID)
+			{
+				skill.m.Description = updatedByID[id];
+				skill.setBaseValue("Description", updatedByID[id]);
+			}
+		}
+	}
 }

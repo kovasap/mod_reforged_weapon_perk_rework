@@ -56,7 +56,7 @@ abilities across weapon trees):
 
 - Tier 1, **Perk Groups**: Laborer
   - Abilities from any weapon type for which you have no perks cost `15%` less Fatigue and gain `+5%` Hitchance.
-  - Taking a shared weapon perk disables this effect for all weapon types in that perk; perks that discount specific weapon skills (such as `Crippling Strikes` for `Gash` and `Gouge`, `Fencer` for Fencing Swords, or Swordmaster weapon-fatigue perks) also disable it for those skills. General Fatigue perks (such as `Brawny`, `Finesse`, or `Savage Strength`) do not disable it.
+  - Taking a shared weapon perk disables this effect for all weapon types in that perk; perks that discount specific weapon skills (such as `Crippling Strikes` for `Gash` and `Gouge`, or Swordmaster weapon-fatigue perks) also disable it for those skills. General Fatigue perks (such as `Brawny`, `Finesse`, or `Savage Strength`) do not disable it.
 
 ### <img src="docs/perks/other_weapon_master.png" width="32" align="absmiddle" alt="Weapon Master"> Weapon Master
 
@@ -302,7 +302,7 @@ abilities across weapon trees):
 
 - Tier 4, **Perk Groups**: Sword
   - Unlock `Passing Step` with Swords.
-  - `Slash`, `Overhead Strike`, `Lunge`, `Sword Thrust`, `Lightbringer`, and `Passing Step` cost `20%` less Fatigue.
+  - `Slash`, `Overhead Strike`, `Lunge`, `Skewer`, `Perforate`, `Sword Thrust`, `Lightbringer`, and `Passing Step` cost `20%` less Fatigue.
   - While wielding a Sword, gain `+10%` Initiative until the start of your next turn for each tile moved during your turn.
   - Whenever you attack an enemy whose turn has already started with a Sword, lower their Initiative by a stacking `15%` (up to `90%`) until the start of their next turn.
 

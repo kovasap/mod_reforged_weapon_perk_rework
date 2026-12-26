@@ -191,6 +191,42 @@ foreach (script in ["scripts/skills/actives/split", "scripts/skills/actives/swin
 	}
 });
 
+// Reforged 0.10.0+: Obsidian Dagger's Gash checks IsSpecializedInDaggers instead of IsSpecializedInSwords
+if (::IO.enumerateFiles("scripts/skills/actives").find("scripts/skills/actives/rf_obsidian_gash_skill") != null)
+{
+	::WeaponPerkRework.HooksMod.hook("scripts/skills/actives/rf_obsidian_gash_skill", function(q)
+	{
+		q.getTooltip = @(__original) function()
+		{
+			local actor = getActorSafe(this);
+			if (actor == null || !actor.getSkills().hasSkill("perk.crippling_strikes")) return __original();
+
+			local p = actor.getCurrentProperties();
+			local oldSpecialized = p.IsSpecializedInDaggers;
+			p.IsSpecializedInDaggers = true;
+			local ret = __original();
+			p.IsSpecializedInDaggers = oldSpecialized;
+			return ret;
+		}
+
+		q.onBeforeTargetHit = @(__original) function( _skill, _targetEntity, _hitInfo )
+		{
+			local actor = getActorSafe(this);
+			if (actor == null || !actor.getSkills().hasSkill("perk.crippling_strikes"))
+			{
+				__original(_skill, _targetEntity, _hitInfo);
+				return;
+			}
+
+			local p = actor.getCurrentProperties();
+			local oldSpecialized = p.IsSpecializedInDaggers;
+			p.IsSpecializedInDaggers = true;
+			__original(_skill, _targetEntity, _hitInfo);
+			p.IsSpecializedInDaggers = oldSpecialized;
+		}
+	});
+}
+
 // Hook & Repel: Control the Engagement morale checks, +20% next-turn damage, and guaranteed fall injury
 ::WeaponPerkRework.HooksMod.hook("scripts/skills/actives/hook", function(q)
 {
