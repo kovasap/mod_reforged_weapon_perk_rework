@@ -1,9 +1,13 @@
 // =========================================================================================
-// Legacy / Enemy-Only Weapon Mastery Safety
+// Legacy Weapon Mastery Safety
 // =========================================================================================
-// Sets HD_FatigueCostMult = 1.0 on the 11 removed weapon masteries (Flail Mastery is now a
-// player perk handled in flail.nut) so enemies spawning with them don't get global 20%
-// fatigue discounts while still keeping their non-fatigue effects intact.
+// Enemy perks are migrated to our reworked perks in hooks/entity/tactical/enemy_perks.nut.
+// As an additional safety net:
+//   - Sets HD_FatigueCostMult = 1.0 on the 11 removed weapon masteries (Flail Mastery is now
+//     a player perk handled in flail.nut).
+//   - Silences onEquip on axe/bow/crossbow masteries so enemies that add them during onInit
+//     before onSpawned migration do not leave stray active skills (like Arrow to the Knee on
+//     Nomad Archers) attached to their weapons.
 // =========================================================================================
 
 local masteryScripts = [
@@ -25,6 +29,19 @@ foreach (script in masteryScripts)
 	::WeaponPerkRework.HooksMod.hook(script, function(q)
 	{
 		q.m.HD_FatigueCostMult = 1.0;
+	});
+}
+
+// Prevent legacy masteries added in onInit() from attaching active skills before migration
+foreach (script in [
+	"scripts/skills/perks/perk_mastery_axe",
+	"scripts/skills/perks/perk_mastery_bow",
+	"scripts/skills/perks/perk_mastery_crossbow"
+])
+{
+	::WeaponPerkRework.HooksMod.hook(script, function(q)
+	{
+		q.onEquip = @() function( _item ) {}
 	});
 }
 
