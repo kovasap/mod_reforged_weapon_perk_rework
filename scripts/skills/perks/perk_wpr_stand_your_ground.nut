@@ -16,7 +16,7 @@ this.perk_wpr_stand_your_ground <- ::inherit("scripts/skills/skill", {
 		this.m.ID = "perk.wpr_stand_your_ground";
 		this.m.Name = ::Const.Strings.PerkName.WPR_StandYourGround;
 		this.m.Description = ::Const.Strings.PerkDescription.WPR_StandYourGround;
-		this.m.Icon = "ui/perks/perk_rf_vigorous_assault.png";
+		this.m.Icon = "ui/perks/perk_wpr_stand_your_ground.png";
 		this.m.Type = ::Const.SkillType.Perk;
 		this.m.Order = ::Const.SkillOrder.Any;
 	}

@@ -24,7 +24,7 @@ this.perk_wpr_control_the_engagement <- ::inherit("scripts/skills/skill", {
 		this.m.ID = "perk.wpr_control_the_engagement";
 		this.m.Name = ::Const.Strings.PerkName.WPR_ControlTheEngagement;
 		this.m.Description = ::Const.Strings.PerkDescription.WPR_ControlTheEngagement;
-		this.m.Icon = "ui/perks/perk_rf_through_the_ranks.png";
+		this.m.Icon = "ui/perks/perk_wpr_control_the_engagement.png";
 		this.m.Type = ::Const.SkillType.Perk;
 		this.m.Order = ::Const.SkillOrder.Any;
 	}

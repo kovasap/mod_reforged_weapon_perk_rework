@@ -114,7 +114,7 @@ abilities across weapon trees):
 
 - Tier 5, **Perk Groups**: Hammer, Polearm
   - `Destroy Armor` (1H Hammers/Picks), `Demolish Armor` (Polehammer, Halberd), and `Sunder` (Halberd) cost `20%` less Fatigue.
-  - `50%` of the Armor Damage you deal to one body part with a Hammer or Polearm attack is also dealt to the other body part.
+  - `50%` of the Armor Damage you deal to one body part with `Destroy Armor`, `Demolish Armor`, or `Sunder` is also dealt to the other body part.
 
 ### <img src="docs/perks/shared_control_the_engagement.png" width="32" align="absmiddle" alt="Control the Engagement"> Control the Engagement
 

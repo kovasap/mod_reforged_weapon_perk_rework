@@ -18,7 +18,7 @@ this.perk_wpr_going_in_for_the_kill <- ::inherit("scripts/skills/skill", {
 		this.m.ID = "perk.wpr_going_in_for_the_kill";
 		this.m.Name = ::Const.Strings.PerkName.WPR_GoingInForTheKill;
 		this.m.Description = ::Const.Strings.PerkDescription.WPR_GoingInForTheKill;
-		this.m.Icon = "ui/perks/perk_rf_deep_cuts.png";
+		this.m.Icon = "ui/perks/perk_wpr_going_in_for_the_kill.png";
 		this.m.Type = ::Const.SkillType.Perk;
 		this.m.Order = ::Const.SkillOrder.Any;
 	}

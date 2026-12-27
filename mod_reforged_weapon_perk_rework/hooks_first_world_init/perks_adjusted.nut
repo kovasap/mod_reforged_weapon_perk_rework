@@ -118,7 +118,7 @@ local perks = [
 				Type = ::UPD.EffectType.Passive,
 				Description = [
 					"[$ $|Skill+crush_armor], [$ $|Skill+demolish_armor_skill], and [$ $|Skill+rf_halberd_sunder_skill] cost " + ::MSU.Text.colorPositive("20%") + " less [Fatigue|Concept.Fatigue]",
-					::MSU.Text.colorPositive("50%") + " of the Armor Damage you deal to one body part is also dealt to the other body part",
+					::MSU.Text.colorPositive("50%") + " of the Armor Damage you deal to one body part with [$ $|Skill+crush_armor], [$ $|Skill+demolish_armor_skill], or [$ $|Skill+rf_halberd_sunder_skill] is also dealt to the other body part",
 				],
 			}],
 		}),

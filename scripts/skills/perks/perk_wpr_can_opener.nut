@@ -1,9 +1,9 @@
 // =========================================================================================
-// Can Opener (Shared: Hammer, Polearm — Tier 3)
+// Can Opener (Shared: Hammer, Polearm — Tier 5)
 // =========================================================================================
 //   - -20% Fatigue cost for Destroy Armor, Demolish Armor, and Sunder
-//   - 50% of the Armor Damage you deal to one body part is also dealt to the other body part
-//     (applies to Hammer and Polearm attacks)
+//   - 50% of the Armor Damage you deal to one body part with Destroy Armor, Demolish Armor,
+//     or Sunder is also dealt to the other body part
 // =========================================================================================
 
 this.perk_wpr_can_opener <- ::inherit("scripts/skills/skill", {
@@ -17,7 +17,7 @@ this.perk_wpr_can_opener <- ::inherit("scripts/skills/skill", {
 		this.m.ID = "perk.wpr_can_opener";
 		this.m.Name = ::Const.Strings.PerkName.WPR_CanOpener;
 		this.m.Description = ::Const.Strings.PerkDescription.WPR_CanOpener;
-		this.m.Icon = "ui/perks/perk_rf_dismantle.png";
+		this.m.Icon = "ui/perks/perk_wpr_can_opener.png";
 		this.m.Type = ::Const.SkillType.Perk;
 		this.m.Order = ::Const.SkillOrder.Any;
 	}
@@ -36,16 +36,6 @@ this.perk_wpr_can_opener <- ::inherit("scripts/skills/skill", {
 		return false;
 	}
 
-	function isHammerOrPolearmAttack( _skill )
-	{
-		if (_skill == null || !_skill.isActive() || !_skill.isAttack()) return false;
-
-		local item = _skill.getItem();
-		if (::MSU.isNull(item) || !item.isItemType(::Const.Items.ItemType.Weapon)) return false;
-
-		return item.isWeaponType(::Const.Items.WeaponType.Hammer) || item.isWeaponType(::Const.Items.WeaponType.Polearm);
-	}
-
 	function onAfterUpdate( _properties )
 	{
 		foreach (skill in this.getContainer().getAllSkillsOfType(::Const.SkillType.Active))
@@ -60,7 +50,7 @@ this.perk_wpr_can_opener <- ::inherit("scripts/skills/skill", {
 	function onTargetHit( _skill, _targetEntity, _bodyPart, _damageInflictedHitpoints, _damageInflictedArmor )
 	{
 		if (_damageInflictedArmor == 0 || this.m.ArmorDamageSpreadPct == 0) return;
-		if (!this.isHammerOrPolearmAttack(_skill)) return;
+		if (!this.isArmorDestroyAbility(_skill)) return;
 		if (::MSU.isNull(_targetEntity) || !_targetEntity.isAlive() || _targetEntity.isDying()) return;
 
 		local otherBodyPart = (_bodyPart == ::Const.BodyPart.Head) ? ::Const.BodyPart.Body : ::Const.BodyPart.Head;
