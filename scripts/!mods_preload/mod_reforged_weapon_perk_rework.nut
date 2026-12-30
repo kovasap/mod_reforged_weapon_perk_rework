@@ -37,6 +37,7 @@ local loadOrder = [
 
 	::includeFiles(::IO.enumerateFiles("mod_reforged_weapon_perk_rework/config"));
 	::includeFiles(::IO.enumerateFiles("mod_reforged_weapon_perk_rework/hooks"));
+	::Hooks.registerJS("ui/mods/mod_reforged_weapon_perk_rework/hooks/character_screen_perks_module.js");
 }, ::Hooks.QueueBucket.Late);
 
 // Perk group updates: run in QueueBucket.AfterHooks after Hardened's perk_groups.nut

@@ -58,6 +58,14 @@ abilities across weapon trees):
   - Abilities from any weapon type for which you have no perks cost `15%` less Fatigue and gain `+5%` Hitchance.
   - Taking a shared weapon perk disables this effect for all weapon types in that perk; perks that discount specific weapon skills (such as `Crippling Strikes` for `Gash` and `Gouge`, or Swordmaster weapon-fatigue perks) also disable it for those skills. General Fatigue perks (such as `Brawny`, `Finesse`, or `Savage Strength`) do not disable it.
 
+### <img src="docs/perks/other_professional.png" width="32" align="absmiddle" alt="Professional"> Professional
+
+- Tier 1, **Perk Groups**: Special Perks
+  - Removes all tier requirements for weapon perks.
+  - Gain `10%` less Experience.
+  - Refunds itself (`+1` perk point) upon reaching Level `11` (or immediately if unlocked at Level `11` or higher).
+  - Cannot be refunded with a Potion of Oblivion.
+
 ### <img src="docs/perks/other_weapon_master.png" width="32" align="absmiddle" alt="Weapon Master"> Weapon Master
 
 - Tier 7, **Perk Groups**: Trained

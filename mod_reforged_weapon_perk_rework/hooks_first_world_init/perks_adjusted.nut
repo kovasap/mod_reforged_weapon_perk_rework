@@ -623,6 +623,29 @@ local perks = [
 		}),
 	},
 	{
+		ID = "perk.rf_professional",
+		Key = "RF_Professional",
+		Description = ::UPD.getDescription({
+			Fluff = "I know what I\'m doing, I\'m a professional.",
+			Effects = [
+				{
+					Type = ::UPD.EffectType.Passive,
+					Description = [
+						"Removes all tier requirements for weapon [perks|Concept.Perk]",
+						"Gain " + ::MSU.Text.colorNegative("10%") + " less [Experience|Concept.Experience]",
+					],
+				},
+				{
+					Type = ::UPD.EffectType.OneTimeEffect,
+					Description = [
+						"Gain " + ::MSU.Text.colorPositive(1) + " [perk point|Concept.Perk] when you reach [Level|Concept.Level] 11",
+					],
+				},
+			],
+			Footer = ::MSU.Text.colorNegative("This perk cannot be refunded"),
+		}),
+	},
+	{
 		ID = "perk.rf_weapon_master",
 		Key = "RF_WeaponMaster",
 		Description = ::UPD.getDescription({
